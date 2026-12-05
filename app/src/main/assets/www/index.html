@@ -28,10 +28,10 @@ a{color:var(--hd2)}
 main{flex:1;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px}
 .card{background:#fff;border-radius:16px;border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
 .card h2,.sec{margin:0;font-size:12px;font-weight:700;color:var(--goldt);letter-spacing:.06em}
-label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#3B3833}
-label.f input,label.f select,label.f textarea{height:46px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font-size:15px;font-weight:400;color:var(--ink);background:#fff;min-width:0;width:100%}
+label.f,div.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#3B3833}
+label.f input,label.f select,label.f textarea,.dmy input{height:46px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font-size:15px;font-weight:400;color:var(--ink);background:#fff;min-width:0;width:100%}
 label.f textarea{height:auto;padding:10px 12px;line-height:1.45;resize:none}
-label.f input:focus,label.f textarea:focus{outline:2px solid var(--hd);outline-offset:0}
+label.f input:focus,label.f textarea:focus,.dmy input:focus{outline:2px solid var(--hd);outline-offset:0}
 .lbl{font-size:13px;font-weight:600;color:#3B3833}
 .pmx{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
 .pmx .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -85,6 +85,9 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--hd);outline-o
 .mi{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .status{display:flex;align-items:center;gap:8px;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700}
 .status.ok{background:#E3F2E7;color:var(--ok)}.status.bad{background:#FBE4E2;color:var(--bad)}
+.dmy{display:flex;align-items:center;gap:6px}.dmy i{font-style:normal;color:var(--muted);font-weight:700}
+.dmy input{flex:2;text-align:center;padding:0 4px;font-variant-numeric:tabular-nums;font-size:16px}.dmy input[data-dp=y]{flex:3}.dmy input::placeholder{color:#B5AEA3}
+.dmy input.bad{border-color:var(--red,#C8141B);background:#FFF4F3}.err{color:#B3261E;font-weight:600}
 .badgebox{height:46px;border-radius:12px;background:var(--ink);color:#fff;padding:0 12px;display:flex;flex-direction:column;justify-content:center;flex-shrink:0}
 .badgebox .u{font-size:11px;color:#E9D9A8}.badgebox .p{font-size:14px;font-weight:800;letter-spacing:.04em}
 /* lembar cetak (susunan Excel) */
@@ -113,7 +116,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -400,6 +403,24 @@ routes.input = arg => {
   f.tglAju = iso(today()); // tanggal simulasi selalu hari ini
   const money = k => `<input name="${k}" id="i-${k}" inputmode="numeric" value="${num(f[k]) ? 'Rp ' + nf(num(f[k])) : ''}" placeholder="Rp 0" data-money>`;
   const keep = () => { DRAFT = f; save(); };
+  // tanggal lahir diketik di tiga kotak: DD / MM / YYYY
+  const l0 = pd(f.tglLahir), DP = { d: l0 ? String(l0.getDate()).padStart(2, '0') : '', m: l0 ? String(l0.getMonth() + 1).padStart(2, '0') : '', y: l0 ? String(l0.getFullYear()) : '', bad: '' };
+  const dpInput = t => {
+    t.value = t.value.replace(/\D/g, ''); DP[t.dataset.dp] = t.value;
+    const full = t.value.length === +t.maxLength || (t.dataset.dp !== 'y' && t.value.length === 1 && +t.value > (t.dataset.dp === 'd' ? 3 : 1));
+    if (full && t.dataset.dp !== 'y') { if (t.value.length === 1) { t.value = '0' + t.value; DP[t.dataset.dp] = t.value; } t.nextElementSibling.nextElementSibling.focus(); }
+    const old = f.tglLahir; DP.bad = '';
+    if (DP.d.length === 2 && DP.m.length === 2 && DP.y.length === 4) {
+      const d = new Date(+DP.y, +DP.m - 1, +DP.d);
+      if (d.getDate() !== +DP.d || d.getMonth() !== +DP.m - 1) DP.bad = 'Tanggal tidak ada di kalender. Periksa lagi.';
+      else if (d > today() || +DP.y < 1900) DP.bad = 'Tahun lahir tidak masuk akal. Periksa lagi.';
+      f.tglLahir = DP.bad ? '' : iso(d);
+    } else f.tglLahir = '';
+    form().querySelectorAll('[data-dp]').forEach(el => el.classList.toggle('bad', !!DP.bad));
+    if (f.tglLahir !== old) { fixTenor(); keep(); draw(); if (f.tglLahir) { const g = $('#i-gaji'); if (g && !g.value) g.focus(); } else { const el = $(`[data-dp="${t.dataset.dp}"]`); if (el) { el.focus(); el.setSelectionRange(99, 99); } } return; }
+    const h = $('#dph'); if (h) { h.className = 'small ' + (DP.bad ? 'err' : 'muted'); h.textContent = DP.bad || 'Ketik tanggal, bulan, lalu tahun. Contoh: 10 / 03 / 1955'; }
+  };
+  const form = () => $('#inf');
   const draw = () => {
     const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, prog = usia ? progOf(usia, f.sk) : (f.sk === 'terusan' ? 'ter' : null);
     if (f.sk === 'terusan') f.status = 'lajang';
@@ -411,8 +432,9 @@ routes.input = arg => {
         <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis pinjaman</span><div class="seg" role="radiogroup" aria-label="Jenis pinjaman">${[['NEW', 'Baru'], ['TAKE OVER', 'Take over']].map(([k, l]) => `<button type="button" role="radio" data-j="${k}" class="${f.jenis === k ? 'on' : ''}" aria-checked="${f.jenis === k}">${l}</button>`).join('')}</div></div>
         <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis SK</span><div class="seg" role="radiogroup" aria-label="Jenis SK">${[['sendiri', 'Pensiun Sendiri'], ['terusan', 'SK Terusan']].map(([k, l]) => `<button type="button" role="radio" data-sk="${k}" class="${f.sk === k ? 'on' : ''}" aria-checked="${f.sk === k}">${l}</button>`).join('')}</div>
           <span class="small muted">SK Terusan memakai hitungan Platinum, tenor maks ${P.tenorTerusan / 12} tahun, status tunjangan hanya Lajang.</span></div>
-        <div style="display:flex;gap:10px;align-items:flex-end"><label class="f" style="flex:1">Tanggal lahir<input type="date" name="tglLahir" max="${iso(today())}" value="${esc(f.tglLahir)}"></label>
+        <div style="display:flex;gap:10px;align-items:flex-end"><div class="f" style="flex:1;min-width:0"><span id="tll">Tanggal lahir</span><div class="dmy" role="group" aria-labelledby="tll">${[['d', 'Tgl', 'DD', 2], ['m', 'Bln', 'MM', 2], ['y', 'Thn', 'YYYY', 4]].map(([k, a, ph, n], i) => `${i ? '<i>/</i>' : ''}<input data-dp="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="${n}" placeholder="${ph}" aria-label="${a}" value="${DP[k]}" class="${DP.bad ? 'bad' : ''}" autocomplete="off">`).join('')}</div></div>
           <div class="badgebox" id="pbadge">${usia ? `<span class="u">Usia ${usia} · otomatis</span><span class="p">${usia < 55 ? 'BELUM 55' : usia > 82 ? 'DI ATAS 82' : PROG[prog].toUpperCase()}</span>` : '<span class="u">Usia · otomatis</span><span class="p">—</span>'}</div></div>
+        <span class="small ${DP.bad ? 'err' : 'muted'}" id="dph" style="margin-top:-8px">${DP.bad ? DP.bad : lahir ? 'Lahir ' + dLong(lahir) : 'Ketik tanggal, bulan, lalu tahun. Contoh: 10 / 03 / 1955'}</span>
         <label class="f">Gaji full (total diterima)${money('gaji')}</label>
         <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Status tunjangan</span><div class="seg" role="radiogroup" aria-label="Status tunjangan">${Object.entries(STATUS).map(([k, l]) => `<button type="button" role="radio" data-st="${k}" class="${f.status === k ? 'on' : ''}" aria-checked="${f.status === k}" ${f.sk === 'terusan' && k !== 'lajang' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
           <div class="est" id="est"></div></div>
@@ -431,10 +453,12 @@ routes.input = arg => {
     document.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { f.tenor = b.dataset.tn; keep(); draw(); });
     const form = $('#inf');
     form.addEventListener('input', e => {
-      const t = e.target; if (t.dataset.money !== undefined) { const v = num(t.value); t.value = v ? 'Rp ' + nf(v) : ''; }
+      const t = e.target; if (t.dataset.dp) return dpInput(t); if (!t.name) return; if (t.dataset.money !== undefined) { const v = num(t.value); t.value = v ? 'Rp ' + nf(v) : ''; }
       f[t.name] = t.dataset.money !== undefined ? String(num(t.value)) : t.value; keep(); live();
     });
-    form.tglLahir.addEventListener('change', () => { fixTenor(); keep(); draw(); });
+    form.querySelectorAll('[data-dp]').forEach(el => el.addEventListener('keydown', e => { // hapus di kotak kosong → kembali ke kotak sebelumnya
+      if (e.key === 'Backspace' && !el.value) { const prev = el.previousElementSibling && el.previousElementSibling.previousElementSibling; if (prev) { e.preventDefault(); prev.focus(); } }
+    }));
     live();
     $('#hit').onclick = () => sheet(f);
   };
