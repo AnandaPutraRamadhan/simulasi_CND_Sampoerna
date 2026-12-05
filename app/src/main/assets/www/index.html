@@ -113,7 +113,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.1.1';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -148,13 +148,13 @@ function initFirebase() {
     if (!u) { READY.auth = true; return render(); }
     unsub.push(db.collection('users').doc(u.uid).onSnapshot(d => {
       const first = !ME;
-      if (!d.exists) { READY.auth = true; LOGIN_MSG = 'Akun ini belum terdaftar di aplikasi. Hubungi admin.'; return auth.signOut(); }
+      if (!d.exists) { if (SETTING_UP) return; READY.auth = true; LOGIN_MSG = 'Akun ini belum terdaftar di aplikasi. Hubungi admin.'; return auth.signOut(); }
       const data = d.data();
       if (!data.aktif) { READY.auth = true; LOGIN_MSG = data.movedTo ? 'Password akun Anda sudah diubah oleh admin. Silakan masuk dengan password baru.' : 'Akun dinonaktifkan. Hubungi admin.'; return auth.signOut(); }
       ME = Object.assign({ uid: u.uid }, data); READY.auth = true;
       if (first && PENDING_LOGIN_LOG) { PENDING_LOGIN_LOG = false; addLog('Login', 'Masuk ke aplikasi', data.role === 'admin' ? 'Admin' : 'Staff Mitra'); }
       if (first) { startListeners(); if (!location.hash || location.hash === '#login') go(ME.role === 'admin' ? 'admin' : 'home'); else render(); }
-    }, err => { READY.auth = true; LOGIN_MSG = 'Gagal memuat akun: ' + err.message; auth.signOut(); }));
+    }, err => { if (SETTING_UP) return; READY.auth = true; LOGIN_MSG = 'Gagal memuat akun. ' + errText(err); auth.signOut(); }));
   });
 }
 function errText(err) {
@@ -178,7 +178,7 @@ function startListeners() {
 const LIVE = ['home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'hasil', 'cetak'];
 function refresh() { const r = location.hash.replace(/^#\/?/, '').split('/')[0] || 'home'; if (ME && LIVE.includes(r) && !document.querySelector('.sheet')) render(true); }
 const userName = uid => { const u = USERS.find(x => x.uid === uid); return u ? u.nama : null; };
-let LOGIN_MSG = '', PENDING_LOGIN_LOG = false;
+let LOGIN_MSG = '', PENDING_LOGIN_LOG = false, SETTING_UP = false;
 function addLog(kind, what, detail) { if (!db || !auth.currentUser) return; db.collection('logs').doc().set({ t: Date.now(), uid: auth.currentUser.uid, who: ME ? ME.nama : '-', kind, what, detail: detail || '' }).catch(() => {}); }
 
 /* ---------- helpers ---------- */
@@ -323,21 +323,29 @@ routes.login = () => {
     if (!/^[a-z0-9._-]{3,30}$/.test(uname) && !uname.includes('@')) return err('Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.');
     try {
       if (setup) {
-        const cred = await auth.createUserWithEmailAndPassword(toEmail(uname), f.p.value);
+        SETTING_UP = true;
+        let cred;
+        // Akun login yang sudah terlanjur dibuat (mis. percobaan sebelumnya gagal menyimpan data) dipakai lagi.
+        try { cred = await auth.createUserWithEmailAndPassword(toEmail(uname), f.p.value); }
+        catch (x) { if (/email-already-in-use/.test(x.code || '')) cred = await auth.signInWithEmailAndPassword(toEmail(uname), f.p.value); else throw x; }
         const uid = cred.user.uid, batch = db.batch();
         batch.set(db.collection('users').doc(uid), { username: uname, nama: f.nama.value.trim(), role: 'admin', aktif: true, dibuat: Date.now() });
         batch.set(db.collection('config').doc('setup'), { admin: uid, t: Date.now() });
-        await batch.commit();
+        await Promise.race([batch.commit(), new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 20000))]);
+        SETTING_UP = false;
         await db.collection('config').doc('params').set(DEF_PARAMS).catch(() => {});
         await db.collection('config').doc('tpl').set(DEF_TPL).catch(() => {});
         addLog('Pengguna', 'Admin pertama dibuat', f.nama.value.trim());
+        render();
       } else {
         PENDING_LOGIN_LOG = true;
         await auth.signInWithEmailAndPassword(await loginEmail(uname), f.p.value);
       }
     } catch (x) {
       const c = x && x.code || '';
-      err(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c) ? 'Username atau password salah.'
+      if (SETTING_UP) { SETTING_UP = false; try { await auth.signOut(); } catch (e) {} }
+      err(/permission-denied|unavailable/.test(c) || c === 'timeout' ? errText(x)
+        : /invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c) ? (setup ? 'Username ini sudah terdaftar dengan password lain. Pakai password yang sama seperti percobaan pertama, atau hapus akunnya di Firebase Console › Authentication.' : 'Username atau password salah.')
         : /too-many-requests/.test(c) ? 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'
         : /network/.test(c) ? 'Tidak dapat terhubung ke server (' + c + '). Periksa koneksi internet.'
         : /email-already-in-use/.test(c) ? 'Username sudah dipakai.'
