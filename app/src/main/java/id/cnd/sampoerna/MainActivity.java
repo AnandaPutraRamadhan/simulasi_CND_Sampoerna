@@ -192,6 +192,21 @@ public class MainActivity extends AppCompatActivity {
         }
 
         @JavascriptInterface
+        public void sharePdf(String fileName, String base64, String text) {
+            try {
+                Uri uri = cacheFile(fileName.replaceAll("[^A-Za-z0-9._-]", "_"), Base64.decode(base64, Base64.DEFAULT));
+                Intent i = new Intent(Intent.ACTION_SEND);
+                i.setType("application/pdf");
+                i.putExtra(Intent.EXTRA_STREAM, uri);
+                if (text != null && !text.isEmpty()) i.putExtra(Intent.EXTRA_TEXT, text);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(i, "Bagikan PDF simulasi"));
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal membagikan PDF", Toast.LENGTH_SHORT).show());
+            }
+        }
+
+        @JavascriptInterface
         public void saveText(String fileName, String content) {
             try {
                 File dir = new File(getCacheDir(), "exports");

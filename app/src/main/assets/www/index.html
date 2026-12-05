@@ -113,7 +113,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -550,7 +550,7 @@ routes.cetak = id => {
       <div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="width:170px;border:1px solid var(--ink);display:flex;flex-direction:column"><div style="font-size:9px;text-align:center;padding:3px;border-bottom:1px solid var(--ink)">Marketing</div><div style="height:42px"></div><div style="font-size:9px;text-align:center;padding:3px;font-weight:700">${esc(userName(s.by) || s.byNama || ME.nama)}</div></div></div>
       <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:8px;color:#6E6962"><span>Dicetak ${dXl(today())}${T.showFoot ? ' · ' + esc(T.foot) : ''}</span><span style="flex-shrink:0">${APP_NAME}</span></div>
     </div></article></main>
-    <div class="foot"><div class="g2"><button class="btn ghost sm" id="pr">${svg('print', 18)} Cetak / PDF</button><button class="btn sm" id="sh">${svg('share', 18)} Bagikan</button></div></div>`);
+    <div class="foot"><div class="g2"><button class="btn ghost sm" id="pr">${svg('print', 18)} Cetak / PDF</button><button class="btn sm" id="sh">${svg('share', 18)} Bagikan PDF</button></div></div>`);
   $('#pr').onclick = () => { if (window.Android && Android.print) Android.print('Simulasi ' + (s.inp.nama || '')); else window.print(); };
   $('#sh').onclick = () => shareSheet(s, c);
 };
@@ -564,19 +564,92 @@ function shareSheet(s, c) {
       <span style="width:54px;height:72px;flex-shrink:0;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;gap:4px"><img src="logo-sampoerna.png" alt="" style="width:42px;height:14px;object-fit:contain"><i style="height:2px;background:var(--hd)"></i><i style="height:3px;background:#E3DCCF;width:80%"></i><i style="height:3px;background:#E3DCCF"></i><i style="height:6px;background:var(--cream);margin-top:auto"></i></span>
       <div style="min-width:0"><b style="font-size:14px;overflow-wrap:anywhere">${esc(fname)}</b><div class="small muted">${PROG[c.prog]} · angsuran ${rp(c.angs)} · THP ${rp(c.thp)}</div></div></div>
     <label class="f">Pesan (bisa diubah)<textarea id="bmsg" rows="5">${esc(shareText(s, c))}</textarea></label>
-    <div class="g2"><button class="btn ghost sm" id="bpdf">${svg('print', 18)} Simpan PDF</button><button class="btn sm" id="bgo">${svg('share', 18)} Bagikan</button></div>
-    <span class="xs muted">Simpan PDF membuka dialog cetak; pilih "Simpan sebagai PDF", lalu kirim file PDF-nya bersama pesan ini.</span></div>`;
+    <button class="btn" id="bgo">${svg('share', 18)} Bagikan PDF</button>
+    <button class="btn ghost sm" id="btx">Kirim teks saja</button>
+    <span class="xs muted">File PDF lembar simulasi dikirim bersama pesan di atas lewat WhatsApp, email, atau aplikasi lain.</span></div>`;
   document.body.appendChild(el);
   const close = () => el.remove();
   el.addEventListener('click', e => { if (e.target === el) close(); });
   $('#bx').onclick = close;
-  $('#bpdf').onclick = () => { close(); if (window.Android && Android.print) Android.print(fname); else window.print(); };
-  $('#bgo').onclick = async () => {
-    const text = $('#bmsg').value; addLog('Simulasi', 'Hasil simulasi dibagikan', s.inp.nama || '');
+  $('#bgo').onclick = async () => { const b = $('#bgo'); b.disabled = true; b.textContent = 'Membuat PDF…'; await sharePdf(s, c, $('#bmsg').value, fname); b.disabled = false; b.innerHTML = svg('share', 18) + ' Bagikan PDF'; };
+  $('#btx').onclick = async () => {
+    const text = $('#bmsg').value; addLog('Simulasi', 'Hasil simulasi dibagikan (teks)', s.inp.nama || '');
     if (window.Android && Android.share) Android.share(text);
     else if (navigator.share) { try { await navigator.share({ title: APP_NAME, text }); } catch (e) {} }
     else { try { await navigator.clipboard.writeText(text); alertBox('Pesan disalin.'); } catch (e) {} }
   };
+}
+/* ---------- PDF lembar simulasi (dibuat langsung di HP, tanpa library) ---------- */
+const PDFW = { F1: [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584], F2: [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584] };
+const pdfTxt = s => String(s).replace(/[−–]/g, '-').replace(/×/g, 'x').replace(/÷/g, '/').replace(/·/g, '-').replace(/[^\x20-\x7E]/g, '');
+const pdfW = (s, f, size) => [...pdfTxt(s)].reduce((a, ch) => a + (PDFW[f][ch.charCodeAt(0) - 32] || 556), 0) * size / 1000;
+function loadJpeg(src, bg) {
+  return new Promise(res => { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); res({ w: c.width, h: c.height, data: atob(c.toDataURL('image/jpeg', 0.92).split(',')[1]) }); }; im.onerror = () => res(null); im.src = src; });
+}
+async function buildPdf(s, c) {
+  const PW = 595.28, PH = 841.89, ops = [], hex = h => [1, 3, 5].map(i => (parseInt(h.substr(i, 2), 16) / 255).toFixed(3)).join(' ');
+  const Y = y => (PH - y).toFixed(2);
+  const fill = (x, y, w, h, col) => ops.push(`${hex(col)} rg ${x.toFixed(2)} ${Y(y + h)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
+  const box = (x, y, w, h, col, lw) => ops.push(`${hex(col)} RG ${lw} w ${x.toFixed(2)} ${Y(y + h)} ${w.toFixed(2)} ${h.toFixed(2)} re S`);
+  const text = (x, y, str, f, size, col, align) => { const t = pdfTxt(str), w = pdfW(t, f, size), xx = align === 'r' ? x - w : align === 'c' ? x - w / 2 : x; ops.push(`BT /${f} ${size} Tf ${hex(col)} rg ${xx.toFixed(2)} ${Y(y)} Td (${t.replace(/[\\()]/g, m => '\\' + m)}) Tj ET`); };
+  const RED = '#C8141B', INK = '#1C1B1A', CREAM = '#FBF3DF', SEG = '#F3EEE5', GOLD = '#C9A13B';
+  const X0 = 70, X1 = PW - 70, RW = X1 - X0, FS = 10.5, RH = 17;
+  let y = 60;
+  const top = y - 14;
+  // kepala: logo, judul, label program
+  fill(X0, y, RW, 50, SEG); fill(X0, y + 50, RW, 3, RED);
+  const logo = await loadJpeg('logo-sampoerna.png', SEG);
+  if (logo) { const lh = 34, lw = logo.w * lh / logo.h; ops.push(`q ${lw.toFixed(2)} 0 0 ${lh} ${(X0 + 10).toFixed(2)} ${Y(y + 8 + lh)} cm /Im1 Do Q`); }
+  text(X0 + RW / 2, y + 26, T.judul, 'F2', 18, INK, 'c'); text(X0 + RW / 2, y + 40, T.fronting, 'F2', 9.5, '#A50F14', 'c');
+  const pl = PROG[c.prog].toUpperCase(), plw = pdfW(pl, 'F2', 8.5) + 12;
+  fill(X1 - 10 - plw, y + 17, plw, 16, c.prog === 'ter' ? '#5B3A8C' : INK); text(X1 - 10 - plw / 2, y + 28.5, pl, 'F2', 8.5, '#FFFFFF', 'c');
+  y += 53 + 8;
+  const row = (k, v, kind) => {
+    const bold = kind === 'b' || kind === 'hi' || kind === 'inb', bg = kind === 'hi' ? RED : (kind === 'in' || kind === 'inb') ? CREAM : null, col = kind === 'hi' ? '#FFFFFF' : INK;
+    if (bg) fill(X0, y, RW, RH, bg);
+    text(X0 + 10, y + 12.2, k, bold ? 'F2' : 'F1', FS, col); text(X1 - 10, y + 12.2, String(v), bold ? 'F2' : 'F1', FS, col, 'r'); y += RH;
+  };
+  const lahir = pd(s.inp.tglLahir);
+  row('Jenis Pinjaman', s.inp.jenis === 'TAKE OVER' ? 'TAKE OVER' : 'NEW', 'inb'); row('Nama', (s.inp.nama || '-').toUpperCase(), 'inb');
+  row('Tanggal Lahir', lahir ? dXl(lahir) : '-', 'in'); row('Usia', c.usia); row('Gaji Full', nf(c.full), 'in'); row('Status Tunjangan', STATUS[c.status].toUpperCase(), 'in');
+  row('Manfaat Pensiun (Pokok)', nf(c.gp)); row('Plafond', nf(c.plafon), 'in'); row('Tenor (Bulan)', c.tenor, 'in'); row('Tenor (Tahun)', c.tenor / 12);
+  row('Angsuran', nf2(c.angs), 'hi'); row('DBR', pct(c.dbr), 'hi'); row('Plafond Maksimal', nf(c.plafonMaks), 'b');
+  y += 8; fill(X0, y, RW, 22, INK); fill(X0, y + 22, RW, 2.5, GOLD); text(X0 + RW / 2, y + 15.5, 'HASIL SIMULASI', 'F2', 12, '#FFFFFF', 'c'); y += 24.5 + 6;
+  row('Plafond', nf(c.plafon)); row('Adm', nf(c.adm)); row('Asuransi & Cadangan', nf(c.asuransi)); row('Biaya Tata Laksana', nf(c.tl)); row('SPSW', nf(P.spsw));
+  row('Sisa Pinjaman (Take Over)', c.sisa ? nf(c.sisa) : '-', 'in'); row('Saldo Minimum', nf(P.saldoMin)); row('Refund', '-'); row('Total Biaya', nf(c.totalBiaya));
+  row('Terima Bersih', nf(c.terima), 'hi'); row('Blokir Angsuran', nf(c.blokir)); row('Take Home Pay', nf(c.thp), 'hi');
+  // kotak tanda tangan
+  y += 16; const sw = 170, sx = X1 - sw;
+  box(sx, y, sw, 78, INK, 0.8); ops.push(`${hex(INK)} RG 0.8 w ${sx.toFixed(2)} ${Y(y + 16)} m ${X1.toFixed(2)} ${Y(y + 16)} l S`);
+  text(sx + sw / 2, y + 11.5, 'Marketing', 'F1', 8.5, INK, 'c'); text(sx + sw / 2, y + 71, userName(s.by) || s.byNama || ME.nama, 'F2', 8.5, INK, 'c');
+  y += 78 + 12;
+  text(X0, y, 'Dicetak ' + dXl(today()) + (T.showFoot ? ' - ' + T.foot : ''), 'F1', 7.5, '#6E6962'); text(X1, y + 11, APP_NAME, 'F1', 7.5, '#6E6962', 'r');
+  // bingkai garis ganda
+  box(X0 - 16, top, RW + 32, y + 22 - top, INK, 0.9); box(X0 - 12, top + 4, RW + 24, y + 14 - top, INK, 0.9);
+  // susun file PDF
+  const content = ops.join('\n'), objs = [];
+  objs.push('<< /Type /Catalog /Pages 2 0 R >>');
+  objs.push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >>${logo ? ' /XObject << /Im1 7 0 R >>' : ''} >> /Contents 6 0 R >>`);
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  objs.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  objs.push(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  if (logo) objs.push(`<< /Type /XObject /Subtype /Image /Width ${logo.w} /Height ${logo.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${logo.data.length} >>\nstream\n${logo.data}\nendstream`);
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const off = [];
+  objs.forEach((o, i) => { off.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + off.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return btoa(out);
+}
+async function sharePdf(s, c, msg, fname) {
+  let b64;
+  try { b64 = await buildPdf(s, c); } catch (e) { return alertBox('Gagal membuat PDF: ' + (e.message || e)); }
+  addLog('Simulasi', 'PDF simulasi dibagikan', s.inp.nama || '');
+  if (window.Android && Android.sharePdf) return Android.sharePdf(fname + '.pdf', b64, msg);
+  const bytes = Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)), file = new File([bytes], fname + '.pdf', { type: 'application/pdf' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text: msg, title: APP_NAME }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = fname + '.pdf'; a.click();
 }
 function askBox(msg, okLabel, onOk) { const el = document.createElement('div'); el.className = 'sheet'; el.innerHTML = `<div role="dialog" aria-modal="true"><b style="font-size:16px">${esc(msg)}</b><button class="btn" id="ak">${esc(okLabel)}</button><button class="btn ghost sm" id="ac2">Batal</button></div>`; document.body.appendChild(el); $('#ak').onclick = () => { el.remove(); onOk(); }; $('#ac2').onclick = () => el.remove(); }
 function alertBox(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1C1B1A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;max-width:90vw'; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
