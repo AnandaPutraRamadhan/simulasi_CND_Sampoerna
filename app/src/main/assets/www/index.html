@@ -113,7 +113,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -146,6 +146,12 @@ function initFirebase() {
   auth.onAuthStateChanged(u => {
     stopListeners(); ME = null; USERS = []; SIMS = []; LOG = []; READY.sims = false;
     if (!u) { READY.auth = true; return render(); }
+    watchUser(u);
+  });
+}
+// Memantau data akun. Saat admin pertama sedang dibuat, data akun belum ada sehingga server menolak pembacaan;
+// pemantauan itu dihentikan lalu dipasang ulang setelah data admin tersimpan.
+function watchUser(u) {
     unsub.push(db.collection('users').doc(u.uid).onSnapshot(d => {
       const first = !ME;
       if (!d.exists) { if (SETTING_UP) return; READY.auth = true; LOGIN_MSG = 'Akun ini belum terdaftar di aplikasi. Hubungi admin.'; return auth.signOut(); }
@@ -155,7 +161,6 @@ function initFirebase() {
       if (first && PENDING_LOGIN_LOG) { PENDING_LOGIN_LOG = false; addLog('Login', 'Masuk ke aplikasi', data.role === 'admin' ? 'Admin' : 'Staff Mitra'); }
       if (first) { startListeners(); if (!location.hash || location.hash === '#login') go(ME.role === 'admin' ? 'admin' : 'home'); else render(); }
     }, err => { if (SETTING_UP) return; READY.auth = true; LOGIN_MSG = 'Gagal memuat akun. ' + errText(err); auth.signOut(); }));
-  });
 }
 function errText(err) {
   const c = (err && err.code) || '';
@@ -335,8 +340,8 @@ routes.login = () => {
         SETTING_UP = false;
         await db.collection('config').doc('params').set(DEF_PARAMS).catch(() => {});
         await db.collection('config').doc('tpl').set(DEF_TPL).catch(() => {});
+        if (!ME && auth.currentUser) { stopListeners(); watchUser(auth.currentUser); }
         addLog('Pengguna', 'Admin pertama dibuat', f.nama.value.trim());
-        render();
       } else {
         PENDING_LOGIN_LOG = true;
         await auth.signInWithEmailAndPassword(await loginEmail(uname), f.p.value);
