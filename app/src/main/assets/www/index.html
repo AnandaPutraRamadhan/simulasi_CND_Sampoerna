@@ -43,7 +43,7 @@ label.f input:focus,label.f textarea:focus,.dmy input:focus{outline:2px solid va
 .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .btn{height:52px;border-radius:14px;border:0;background:var(--hd);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;width:100%}
-.btn:disabled{opacity:.6}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.out{background:#fff;color:var(--hd);border:1.5px solid var(--hd)}
 .btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--field)}
 .btn.gold{background:#fff;color:var(--goldt);border:1.5px solid var(--gold)}
@@ -116,7 +116,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.2.2';
+const APP_VERSION = '1.2.3';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -271,6 +271,7 @@ function calc(inp, reqOverride) {
   const totalBiaya = adm + asuransi + tl, terima = plafon - totalBiaya, blokir = angs * P.blokirX;
   const thp = terima - P.spsw - sisa - P.saldoMin - blokir;
   Object.assign(o, { sisaGaji: full - angs, flat, fac, prem, eff, angsMaks, tmPlafon, plafonMaks, angs, dbr, admPct, adm, asuransi, sinarmas, cadangan: asuransi - sinarmas, tl, totalBiaya, terima, blokir, thp });
+  if (plafon > plafonMaks + 0.5) o.reasons.push(`Plafon ${rp(plafon)} melebihi plafon maksimal ${rp(plafonMaks)}. Turunkan plafon.`);
   if (!gp) o.reasons.push('Estimasi gaji pokok 0. Periksa gaji full.');
   else if (dbr > P.dbr / 100 + 1e-12) o.reasons.push(`Angsuran ${rp(angs)} melebihi ${P.dbr}% gaji pokok (maks ${rp(angsMaks)}). DBR ${pct(dbr)}.`);
   if (thp < 0) o.reasons.push(`Take home pay minus (${rp(thp)}).`);
@@ -446,7 +447,7 @@ routes.input = arg => {
         <div style="display:flex;flex-direction:column;gap:6px"><label class="f">Plafon${money('plafon')}</label><div class="pmx" id="pmx" aria-live="polite"></div></div>
         ${f.jenis === 'TAKE OVER' ? `<label class="f">Sisa pinjaman (take over)${money('sisa')}</label>` : ''}
       </section></form></main>
-      <div class="foot"><button class="btn" id="hit">Hitung simulasi</button></div>`);
+      <div class="foot"><span class="small err" id="hitn" role="status" hidden></span><button class="btn" id="hit">Hitung simulasi</button></div>`);
     document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { f.jenis = b.dataset.j; keep(); draw(); });
     document.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { f.sk = b.dataset.sk; fixTenor(); keep(); draw(); });
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (b.disabled) return; f.status = b.dataset.st; keep(); draw(); });
@@ -460,7 +461,7 @@ routes.input = arg => {
       if (e.key === 'Backspace' && !el.value) { const prev = el.previousElementSibling && el.previousElementSibling.previousElementSibling; if (prev) { e.preventDefault(); prev.focus(); } }
     }));
     live();
-    $('#hit').onclick = () => sheet(f);
+    $('#hit').onclick = () => { if (!$('#hit').disabled) sheet(f); };
   };
   // tenor yang tidak tersedia untuk usia/program baru dikosongkan
   const fixTenor = () => { const l = pd(f.tglLahir); if (!l) return; const u = fullYears(l, today()) + 1; if (!tenorYears(u, progOf(u, f.sk)).includes(num(f.tenor) / 12)) f.tenor = ''; };
@@ -470,11 +471,13 @@ routes.input = arg => {
     const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, box = $('#pmx'), plaf = num(f.plafon);
     const prog = usia ? progOf(usia, f.sk) : null, years = usia >= 55 && usia <= 82 ? tenorYears(usia, prog) : [];
     const yr = num(f.tenor) / 12 && years.includes(num(f.tenor) / 12) ? num(f.tenor) / 12 : years[years.length - 1];
-    if (!yr || !gp) { $('#rate').textContent = ''; box.className = 'pmx'; box.innerHTML = '<span>Isi tanggal lahir, gaji full dan tenor untuk melihat plafon maksimal.</span>'; return; }
+    const block = msg => { const b = $('#hit'), n = $('#hitn'); b.disabled = !!msg; n.hidden = !msg; n.textContent = msg || ''; };
+    if (!yr || !gp) { block(''); $('#rate').textContent = ''; box.className = 'pmx'; box.innerHTML = '<span>Isi tanggal lahir, gaji full dan tenor untuk melihat plafon maksimal.</span>'; return; }
     const c = calc(Object.assign({}, f, { tenor: String(yr * 12), plafon: String(plaf || 1) }));
     $('#rate').textContent = `${PROG[prog]} · bunga efektif ${pct(c.eff, 0)} · rate flat ${pct(c.flat)} per tahun${num(f.tenor) ? '' : ' (tenor maks)'}`;
     const pm = c.plafonMaks, over = plaf > pm + 0.5, w = Math.min(100, plaf / pm * 100);
     box.className = 'pmx' + (over ? ' over' : '');
+    block(over ? `Plafon melebihi maksimal ${rp(pm)}. Turunkan plafon atau ketuk "Pakai maksimal" untuk bisa menghitung.` : '');
     box.innerHTML = `<div class="bar" role="img" aria-label="Plafon ${Math.round(w)}% dari maksimal"><i style="width:${w}%"></i></div>
       <div class="top"><span>Plafon maksimal <b>${rp(pm)}</b></span><button type="button" id="pakai">Pakai maksimal</button></div>
       <span class="st">${plaf ? (over ? `Melebihi plafon maksimal ${rp(plaf - pm)}` : `Terpakai ${Math.round(w)}%`) : 'Belum diisi'} · tenor ${yr * 12} bln</span>`;
