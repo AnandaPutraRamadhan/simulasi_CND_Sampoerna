@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.SimulasiCND" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">#C8141B</item>
+        <item name="colorPrimaryDark">#C8141B</item>
+        <item name="colorAccent">#C9A13B</item>
+        <item name="android:statusBarColor">#C8141B</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>

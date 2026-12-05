@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#C8141B">
+<title>Simulasi CND x Sampoerna</title>
+<link rel="icon" href="icon.png">
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<style>
+:root{--hd:#C8141B;--hd2:#A50F14;--gold:#C9A13B;--goldt:#7A5A0E;--cream:#FBF3DF;--ink:#1C1B1A;--bg:#F7F4EE;--line:#EDE7DC;--muted:#5E5A55;--field:#D9D3C8;--ok:#1F7A3E;--bad:#B3261E;--seg:#F3EEE5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E9E4DA}
+body{font-family:"Plus Jakarta Sans",Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;min-height:100%;margin:0 auto;background:var(--bg);display:flex;flex-direction:column;position:relative}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--hd2)}
+.hdr{background:var(--hd);color:#fff;border-bottom:4px solid var(--gold);padding:12px 12px 14px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:5}
+.hdr h1{margin:0;font-size:18px;font-weight:800}
+.hdr .sub{font-size:12px;color:#F6E3B0}
+.hdr .grow{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.hdr.dark{background:var(--ink)}
+.ibtn{width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;position:relative}
+.ibtn.soft{background:rgba(255,255,255,.14)}
+.badge{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:999px;background:#F2C14E;color:var(--ink);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--hd)}
+main{flex:1;padding:14px 16px 20px;display:flex;flex-direction:column;gap:12px}
+.card{background:#fff;border-radius:16px;border:1px solid var(--line);padding:14px;display:flex;flex-direction:column;gap:12px}
+.card h2,.sec{margin:0;font-size:12px;font-weight:700;color:var(--goldt);letter-spacing:.06em}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:#3B3833}
+label.f input,label.f select,label.f textarea{height:46px;border:1.5px solid var(--field);border-radius:12px;padding:0 14px;font-size:15px;font-weight:400;color:var(--ink);background:#fff;min-width:0;width:100%}
+label.f textarea{height:auto;padding:10px 12px;line-height:1.45;resize:none}
+label.f input:focus,label.f textarea:focus{outline:2px solid var(--hd);outline-offset:0}
+.lbl{font-size:13px;font-weight:600;color:#3B3833}
+.pmx{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted)}
+.pmx .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pmx .top b{color:var(--ink)}
+.pmx .bar{height:8px;border-radius:4px;background:var(--seg);overflow:hidden}
+.pmx .bar i{display:block;height:100%;border-radius:4px;background:var(--gold)}
+.pmx.over .bar i{background:var(--bad)} .pmx.over .st{color:var(--bad);font-weight:600}
+.pmx button{border:1.5px solid var(--gold);color:var(--goldt);background:#fff;border-radius:8px;font-size:12px;font-weight:700;padding:0 10px;min-height:32px;flex:none}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.btn{height:52px;border-radius:14px;border:0;background:var(--hd);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;width:100%}
+.btn:disabled{opacity:.6}
+.btn.out{background:#fff;color:var(--hd);border:1.5px solid var(--hd)}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--field)}
+.btn.gold{background:#fff;color:var(--goldt);border:1.5px solid var(--gold)}
+.btn.danger{background:#fff;color:var(--bad);border:1.5px solid #E5B9B6}
+.btn.sm{height:44px;font-size:14px}
+.foot{padding:12px 16px 18px;display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--seg);border-radius:12px;padding:4px;gap:4px}
+.seg button{min-height:42px;border:0;border-radius:9px;font-weight:600;font-size:13px;line-height:1.2;background:transparent;color:var(--muted);cursor:pointer;padding:2px 4px}
+.seg button.on{background:#fff;color:var(--hd);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg button:disabled{cursor:not-allowed;opacity:.45}
+.tenors{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tenors button{height:44px;border:1.5px solid var(--field);border-radius:10px;background:#fff;font-size:14px;font-weight:600;color:#3B3833;cursor:pointer}
+.tenors button.on{background:var(--hd);border-color:var(--hd);color:#fff;font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:1.5px solid var(--field);background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#3B3833}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+.row .k{color:var(--muted)}
+.hr{height:1px;background:var(--line)}
+.kpi{background:#fff;border-radius:14px;border:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:3px}
+.kpi .l{font-size:12px;color:var(--muted)}.kpi .v{font-size:20px;font-weight:800}.kpi .s{font-size:11px;color:var(--muted)}
+.item{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);border:1px solid var(--line);width:100%;text-align:left;cursor:pointer}
+.av{width:40px;height:40px;border-radius:12px;background:var(--seg);color:var(--hd2);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0}
+.tag{font-size:11px;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
+.t-reg{background:#F8EDCF;color:var(--goldt)}.t-plat{background:var(--ink);color:#fff}.t-ter{background:#5B3A8C;color:#fff}.t-ok{background:#E3F2E7;color:var(--ok)}.t-bad{background:#FBE4E2;color:var(--bad)}
+.muted{color:var(--muted)}.small{font-size:12px}.xs{font-size:11px}.b{font-weight:700}
+.empty{text-align:center;color:var(--muted);font-size:14px;padding:30px 10px}
+.note{font-size:12px;color:var(--muted);background:var(--seg);border-radius:10px;padding:9px 12px;line-height:1.45}
+.est{background:var(--cream);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px}
+.warn{font-size:13px;color:#8F1016;background:#FDF1F0;border-radius:10px;padding:9px 10px;line-height:1.4;display:flex;gap:8px}
+.sheet{position:fixed;inset:0;background:rgba(28,27,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet>div{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 18px 24px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
+.circle{width:48px;height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:5}
+.nav a{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#6E6962;text-decoration:none}
+.nav a.on{color:var(--hd);font-weight:700}
+.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.menu a{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink)}
+.mi{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.status{display:flex;align-items:center;gap:8px;border-radius:10px;padding:10px 12px;font-size:14px;font-weight:700}
+.status.ok{background:#E3F2E7;color:var(--ok)}.status.bad{background:#FBE4E2;color:var(--bad)}
+.badgebox{height:46px;border-radius:12px;background:var(--ink);color:#fff;padding:0 12px;display:flex;flex-direction:column;justify-content:center;flex-shrink:0}
+.badgebox .u{font-size:11px;color:#E9D9A8}.badgebox .p{font-size:14px;font-weight:800;letter-spacing:.04em}
+/* lembar cetak (susunan Excel) */
+.paper{background:#fff;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.12);padding:10px;color:var(--ink)}
+.paper .frame{border:3px double var(--ink);padding:12px 10px 10px;display:flex;flex-direction:column;font-size:11.5px}
+.paper .ph{display:flex;align-items:center;gap:10px;background:var(--seg);border-bottom:3px solid var(--hd);padding:6px 10px}
+.paper .ph img{width:104px;height:34px;object-fit:contain}
+.paper .pr{display:flex;justify-content:space-between;gap:8px;padding:3px 10px}
+.paper .pr.in{background:var(--cream)}.paper .pr.hi{background:var(--hd);color:#fff;font-weight:700}.paper .pr.b{font-weight:700}
+.paper .band{background:var(--ink);color:#fff;text-align:center;font-size:13px;font-weight:800;letter-spacing:1px;padding:5px;margin:6px 0 4px;border-bottom:2px solid var(--gold)}
+@media print{body,html{background:#fff}#app>*:not(.printzone){display:none!important}.printzone{display:block!important;padding:0;background:#fff!important}.paper{box-shadow:none}.pr.in,.pr.hi,.ph,.band{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ---------- data: Firebase (Auth + Firestore) ---------- */
+const FB_CONFIG = {
+  apiKey: "AIzaSyC9DvBUjMp0c9FDv0ZylAyyGa7SrQd4IpM",
+  authDomain: "simulasi-cnd-sampoerna.firebaseapp.com",
+  projectId: "simulasi-cnd-sampoerna",
+  storageBucket: "simulasi-cnd-sampoerna.firebasestorage.app",
+  messagingSenderId: "413003891983",
+  appId: "1:413003891983:web:4faa6425465a72dd3c6a7a"
+};
+const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
+const APP_NAME = 'Simulasi CND x Sampoerna';
+const APP_VERSION = '1.0.0';
+// Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
+async function loginEmail(uname) {
+  if (uname.includes('@')) return toEmail(uname);
+  try { const d = await db.collection('logins').doc(uname).get({ source: 'server' }); if (d.exists && d.data().email) return d.data().email; } catch (e) {}
+  return toEmail(uname);
+}
+const toEmail = u => (u.includes('@') ? u : u + '@' + EMAIL_DOMAIN).trim().toLowerCase();
+const local = { get(k, d) { try { const v = localStorage.getItem('cnds.' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('cnds.' + k, JSON.stringify(v)); } catch (e) {} } };
+
+/* Tabel rate dari Simulasi_DLP_SMS.V16.xlsx.
+   REG = sheet "55-65" (program Regular, usia 55–65). PEN = sheet "PENSIUN" (Platinum usia 66–82, SK Terusan usia 55–82).
+   Kunci = usia (tahun penuh + 1); indeks = tahun tenor − 1. flat = rate flat/tahun, fac = faktor plafon maks ("FLAT/"),
+   prem = premi asuransi & cadangan, eff = bunga efektif. */
+const TBL = {"REG":{"flat":{"55":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"56":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"57":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"58":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"59":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"60":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"61":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"62":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"63":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813,0.0822],"64":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803,0.0813],"65":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,0.0701,0.0711,0.0722,0.0733,0.0744,0.0754,0.0764,0.0774,0.0784,0.0794,0.0803]},"fac":{"55":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.0088,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"56":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"57":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"58":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"59":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"60":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"61":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"62":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"63":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561,0.005464],"64":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577,0.00561],"65":[0.0834,0.0415,0.0277,0.0208,0.0167,0.014,0.0121,0.01075,0.00965,0.00882,0.00813,0.0076,0.00714,0.00677,0.00645,0.00619,0.00597,0.00577]},"prem":{"55":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"56":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"57":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"58":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"59":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"60":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"61":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"62":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"63":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"64":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055],"65":[0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055,0.055]},"eff":{"55":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"56":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"57":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"58":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"59":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"60":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"61":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"62":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"63":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"64":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12],"65":[0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12,0.12]}},"PEN":{"flat":{"55":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"56":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"57":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"58":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"59":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"60":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"61":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"62":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"63":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"64":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"65":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"66":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"67":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"68":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841,0.0852],"69":[0.0719,0.0706,0.071,0.072,0.0731,0.0743,0.0755,0.0767,0.078,0.0792,0.0805,0.0817,0.0829,0.0841],"70":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.134,0.137,0.1399],"71":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.134,0.137,0.1399],"72":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.134,0.137,0.1399],"73":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.134,0.137,0.1399],"74":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.1416,0.1449],"75":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237,0.1416],"76":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208,0.1237],"77":[0.1002,0.0991,0.1005,0.1152,0.118,0.1208],"78":[0.1002,0.0991,0.1005,0.1152,0.118],"79":[0.1002,0.0991,0.1005,0.1152],"80":[0.1002,0.0991,0.1005],"81":[0.1002,0.0991],"82":[0.1002]},"fac":{"55":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"56":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"57":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"58":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"59":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"60":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"61":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"62":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"63":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"64":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"65":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"66":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"67":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"68":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"69":[0.08378,0.042,0.02815,0.0213,0.0172,0.01455,0.01275,0.0113,0.0102,0.0094,0.0087,0.0082,0.00775,0.0074,0.0071],"70":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0133,0.01237,0.01165],"71":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0133,0.01237,0.01165],"72":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0133,0.01237,0.01165],"73":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0133,0.01237,0.01165],"74":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0139,0.01301],"75":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388,0.0139],"76":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156,0.01388],"77":[0.0836,0.04285,0.0278,0.0221,0.0182,0.0156],"78":[0.0836,0.04285,0.0278,0.0221,0.0182],"79":[0.0836,0.04285,0.0278,0.0221],"80":[0.0836,0.04285,0.0278],"81":[0.0836,0.04285],"82":[0.0836]},"prem":{"55":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"56":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"57":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"58":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"59":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"60":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"61":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"62":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"63":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.09,0.1],"64":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.1,0.11],"65":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.1,0.11],"66":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.09,0.1,0.11,0.12,0.14,0.15,0.16,0.17],"67":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.1,0.11,0.12,0.12,0.15,0.16,0.17,0.18],"68":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.1,0.11,0.12,0.13,0.16,0.17,0.18,0.19],"69":[0.07,0.07,0.07,0.08,0.08,0.08,0.09,0.1,0.12,0.12,0.14,0.17,0.18,0.19],"70":[0.0833,0.10111,0.11957,0.14546,0.15848,0.16003,0.16714,0.1733,0.17056,0.17922],"71":[0.0833,0.10111,0.13282,0.14546,0.15848,0.16003,0.16714,0.1733,0.17558,0.17922],"72":[0.0833,0.11232,0.13282,0.15331,0.15848,0.16003,0.16714,0.1733,0.17558,0.19186],"73":[0.0833,0.11232,0.13282,0.15331,0.15848,0.16003,0.16714,0.17558,0.18158,0.21586],"74":[0.09162,0.11232,0.13885,0.15848,0.15848,0.16003,0.1696,0.17558,0.20422],"75":[0.09162,0.11232,0.13885,0.15848,0.1639,0.1696,0.1733,0.18922],"76":[0.09162,0.11957,0.13885,0.1639,0.1639,0.1696,0.18158],"77":[0.09162,0.11957,0.14546,0.1639,0.1639,0.1733],"78":[0.09162,0.11957,0.14546,0.1696,0.1696],"79":[0.09162,0.11957,0.14546,0.1696],"80":[0.095,0.14,0.18179],"81":[0.095,0.14],"82":[0.095]},"eff":{"55":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"56":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"57":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"58":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"59":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"60":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"61":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"62":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"63":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"64":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"65":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"66":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"67":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"68":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"69":[0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13,0.13],"70":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.21,0.21,0.21],"71":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.21,0.21,0.21],"72":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.21,0.21,0.21],"73":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.21,0.21,0.21],"74":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.22,0.22],"75":[0.18,0.18,0.18,0.2,0.2,0.2,0.2,0.22],"76":[0.18,0.18,0.18,0.2,0.2,0.2,0.2],"77":[0.18,0.18,0.18,0.2,0.2,0.2],"78":[0.18,0.18,0.18,0.2,0.2],"79":[0.18,0.18,0.18,0.2],"80":[0.18,0.18,0.18],"81":[0.18,0.18],"82":[0.18]}}};
+const DEF_PARAMS = { dbr: 95, admReg: 6, admPlat: 7, admTer: 7, tataLaksana: 750000, spsw: 20000, saldoMin: 100000, blokirX: 2, sinarmas: 1.18, beras: 72420, pembagiPas: 1.10, pembagiAnak: 1.12, tenorTerusan: 120 };
+const DEF_TPL = { judul: 'SIMULASI', fronting: 'Fronting - CND', showFoot: true, foot: 'Simulasi ini bukan persetujuan kredit. Angka dapat berubah sesuai tanggal pengajuan.' };
+let P = Object.assign({}, DEF_PARAMS), T = Object.assign({}, DEF_TPL);
+let ME = null, USERS = [], SIMS = [], LOG = [], SETUP_DONE = null;
+let READY = { auth: false, sims: false };
+let DRAFT = local.get('draft', null);
+const save = () => local.set('draft', DRAFT);
+const me = () => ME;
+let fb = null, auth = null, db = null, unsub = [];
+function stopListeners() { unsub.forEach(f => { try { f(); } catch (e) {} }); unsub = []; }
+function initFirebase() {
+  fb = firebase.initializeApp(FB_CONFIG);
+  auth = firebase.auth(); db = firebase.firestore();
+  try { db.enablePersistence({ synchronizeTabs: false }).catch(() => {}); } catch (e) {}
+  db.collection('config').doc('setup').onSnapshot(d => { SETUP_DONE = d.exists; if (!ME) render(true); }, () => { SETUP_DONE = true; });
+  auth.onAuthStateChanged(u => {
+    stopListeners(); ME = null; USERS = []; SIMS = []; LOG = []; READY.sims = false;
+    if (!u) { READY.auth = true; return render(); }
+    unsub.push(db.collection('users').doc(u.uid).onSnapshot(d => {
+      const first = !ME;
+      if (!d.exists) { READY.auth = true; LOGIN_MSG = 'Akun ini belum terdaftar di aplikasi. Hubungi admin.'; return auth.signOut(); }
+      const data = d.data();
+      if (!data.aktif) { READY.auth = true; LOGIN_MSG = data.movedTo ? 'Password akun Anda sudah diubah oleh admin. Silakan masuk dengan password baru.' : 'Akun dinonaktifkan. Hubungi admin.'; return auth.signOut(); }
+      ME = Object.assign({ uid: u.uid }, data); READY.auth = true;
+      if (first && PENDING_LOGIN_LOG) { PENDING_LOGIN_LOG = false; addLog('Login', 'Masuk ke aplikasi', data.role === 'admin' ? 'Admin' : 'Staff Mitra'); }
+      if (first) { startListeners(); if (!location.hash || location.hash === '#login') go(ME.role === 'admin' ? 'admin' : 'home'); else render(); }
+    }, err => { READY.auth = true; LOGIN_MSG = 'Gagal memuat akun: ' + err.message; auth.signOut(); }));
+  });
+}
+function errText(err) {
+  const c = (err && err.code) || '';
+  if (c.includes('permission-denied')) return 'Server menolak akses data. Aturan keamanan (Rules) Firestore belum dipasang: buka Firebase Console › Firestore Database › Rules, tempel isi file firebase/firestore.rules dari GitHub, lalu klik Publish.';
+  if (c.includes('unavailable') || c === 'timeout') return 'Tidak tersambung ke server. Periksa koneksi internet lalu coba lagi.';
+  return 'Gagal: ' + ((err && err.message) || err);
+}
+function startListeners() {
+  const isAdmin = ME.role === 'admin';
+  unsub.push(db.collection('config').doc('params').onSnapshot(d => { P = Object.assign({}, DEF_PARAMS, d.exists ? d.data() : {}); refresh(); }, () => {}));
+  unsub.push(db.collection('config').doc('tpl').onSnapshot(d => { T = Object.assign({}, DEF_TPL, d.exists ? d.data() : {}); refresh(); }, () => {}));
+  const q = isAdmin ? db.collection('sims').orderBy('t', 'desc').limit(1000) : db.collection('sims').where('by', '==', ME.uid);
+  unsub.push(q.onSnapshot(snap => { SIMS = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t); READY.sims = true; refresh(); },
+    err => { READY.sims = true; alertBox(errText(err)); refresh(); }));
+  if (isAdmin) {
+    unsub.push(db.collection('users').onSnapshot(snap => { USERS = snap.docs.map(d => Object.assign({ uid: d.id }, d.data())); refresh(); }, () => {}));
+    unsub.push(db.collection('logs').orderBy('t', 'desc').limit(300).onSnapshot(snap => { LOG = snap.docs.map(d => d.data()); refresh(); }, () => {}));
+  }
+}
+const LIVE = ['home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'hasil', 'cetak'];
+function refresh() { const r = location.hash.replace(/^#\/?/, '').split('/')[0] || 'home'; if (ME && LIVE.includes(r) && !document.querySelector('.sheet')) render(true); }
+const userName = uid => { const u = USERS.find(x => x.uid === uid); return u ? u.nama : null; };
+let LOGIN_MSG = '', PENDING_LOGIN_LOG = false;
+function addLog(kind, what, detail) { if (!db || !auth.currentUser) return; db.collection('logs').doc().set({ t: Date.now(), uid: auth.currentUser.uid, who: ME ? ME.nama : '-', kind, what, detail: detail || '' }).catch(() => {}); }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => +String(v == null ? '' : v).replace(/[^0-9]/g, '') || 0;
+const dec = v => { const n = parseFloat(String(v).replace(',', '.')); return isNaN(n) ? 0 : n; };
+const nf = v => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const rp = v => (v < 0 ? '− Rp ' : 'Rp ') + nf(Math.abs(v));
+const pct = (v, d = 2) => (v * 100).toFixed(d).replace('.', ',') + '%';
+const dc = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
+const nf2 = v => { const r = Math.round(Math.abs(v) * 100); return (v < 0 ? '−' : '') + nf(Math.floor(r / 100)) + ',' + String(r % 100).padStart(2, '0'); };
+const jt = v => (Math.abs(v) >= 1e9 ? (v / 1e9).toFixed(1).replace('.', ',') + ' M' : (v / 1e6).toFixed(2).replace('.', ',').replace(/,?0+$/, '') + ' jt');
+const BLN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BLNL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const pd = s => { if (!s) return null; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const dShort = d => String(d.getDate()).padStart(2, '0') + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
+const dLong = d => String(d.getDate()).padStart(2, '0') + ' ' + BLNL[d.getMonth()] + ' ' + d.getFullYear();
+const dXl = d => String(d.getDate()).padStart(2, '0') + '-' + BLN[d.getMonth()] + '-' + d.getFullYear();
+const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
+// Sama dengan DATEDIF(lahir; tanggal; "y") di Excel
+const fullYears = (lahir, d) => d.getFullYear() - lahir.getFullYear() - ((d.getMonth() < lahir.getMonth() || (d.getMonth() === lahir.getMonth() && d.getDate() < lahir.getDate())) ? 1 : 0);
+const ic = {
+  back: '<path d="M15 18l-6-6 6-6"/>', fwd: '<path d="M9 18l6-6-6-6"/>', bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 12h6M9 16h3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  check: '<path d="M20 6L9 17l-5-5"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>', warn: '<path d="M12 9v4M12 17h.01M10.3 3.9L2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>',
+  out: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>', print: '<path d="M6 9V3h12v6"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>',
+  sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>', users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11h6M20 8v6"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', plus: '<path d="M12 5v14M5 12h14"/>', table: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'
+};
+const svg = (k, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+
+/* ---------- perhitungan (Simulasi_DLP_SMS.V16 + pedoman estimasi gaji pokok) ---------- */
+const PROG = { reg: 'Regular', plat: 'Platinum', ter: 'SK Terusan' };
+const STATUS = { lajang: 'Lajang', pasangan: 'Ada pasangan', anak: 'Pasangan + 1 anak' };
+const progTag = p => `<span class="tag t-${p === 'reg' ? 'reg' : p === 'plat' ? 'plat' : 'ter'}">${PROG[p].toUpperCase()}</span>`;
+function progOf(usia, sk) { return sk === 'terusan' ? 'ter' : usia <= 65 ? 'reg' : 'plat'; }
+function tableOf(prog) { return prog === 'reg' ? TBL.REG : TBL.PEN; }
+// Tahun tenor yang tersedia di tabel untuk usia & program (rate, premi dan faktor terisi); SK Terusan maks P.tenorTerusan bulan.
+function tenorYears(usia, prog) {
+  const t = tableOf(prog), out = [];
+  if (!t.flat[usia]) return out;
+  for (let y = 1; y <= 20; y++) {
+    const ok = t.flat[usia][y - 1] && t.prem[usia][y - 1] != null && t.fac[usia][y - 1] && t.eff[usia][y - 1];
+    if (ok && (prog !== 'ter' || y * 12 <= P.tenorTerusan)) out.push(y);
+  }
+  return out;
+}
+// Estimasi gaji pokok dari gaji full (Jumlah Kotor slip Taspen): (gaji full − beras × jiwa) ÷ pembagi, dibulatkan ke bawah ke ratusan.
+function gajiPokok(full, status) {
+  if (!full) return 0;
+  const g = status === 'pasangan' ? (full - 2 * P.beras) / P.pembagiPas : status === 'anak' ? (full - 3 * P.beras) / P.pembagiAnak : full - P.beras;
+  return Math.max(0, Math.floor(g / 100 + 1e-9) * 100);
+}
+function gpRumus(full, status) {
+  return status === 'pasangan' ? `(${nf(full)} − ${nf(P.beras)} × 2) ÷ ${dc(P.pembagiPas)}` : status === 'anak' ? `(${nf(full)} − ${nf(P.beras)} × 3) ÷ ${dc(P.pembagiAnak)}` : `${nf(full)} − ${nf(P.beras)}`;
+}
+function calc(inp, reqOverride) {
+  const req = reqOverride || pd(inp.tglAju) || today(), lahir = pd(inp.tglLahir);
+  const full = num(inp.gaji), plafon = num(inp.plafon), tenor = num(inp.tenor), sisa = inp.jenis === 'TAKE OVER' ? num(inp.sisa) : 0;
+  const o = { reasons: [] };
+  if (!lahir || !full || !plafon || !tenor) { o.reasons.push('Lengkapi tanggal lahir, gaji full, plafon dan tenor.'); return o; }
+  const usia = fullYears(lahir, req) + 1, prog = progOf(usia, inp.sk), status = prog === 'ter' ? 'lajang' : (inp.status || 'lajang');
+  const gp = gajiPokok(full, status), years = tenorYears(usia, prog), yr = tenor / 12, t = tableOf(prog);
+  Object.assign(o, { req, usia, prog, status, full, gp, plafon, tenor, sisa, years, tenorMaks: years.length ? years[years.length - 1] * 12 : 0 });
+  if (usia < 55) { o.reasons.push(`Usia ${usia} tahun (tahun penuh + 1) belum mencapai 55 tahun.`); return o; }
+  if (usia > 82) { o.reasons.push(`Usia ${usia} tahun melebihi batas tabel (82 tahun).`); return o; }
+  if (!Number.isInteger(yr) || !years.includes(yr)) { o.reasons.push(years.length ? `Tenor ${tenor} bln tidak tersedia untuk usia ${usia} (${PROG[prog]}). Pilih 12 s.d. ${o.tenorMaks} bln, kelipatan 12.` : `Tidak ada tenor yang tersedia untuk usia ${usia} (${PROG[prog]}).`); return o; }
+  const flat = t.flat[usia][yr - 1], fac = t.fac[usia][yr - 1], prem = t.prem[usia][yr - 1], eff = t.eff[usia][yr - 1];
+  const angsMaks = gp * P.dbr / 100;
+  const tmPlafon = prog === 'ter' ? P.tenorTerusan : usia > 69 ? 120 : Math.min(180, (83 - usia) * 12);
+  const plafonMaks = angsMaks * tmPlafon / (tmPlafon * fac + 1);
+  const angs = plafon / tenor + plafon * flat / 12, dbr = gp ? angs / gp : Infinity;
+  const admPct = prog === 'reg' ? P.admReg : prog === 'plat' ? P.admPlat : P.admTer;
+  const adm = plafon * admPct / 100, asuransi = plafon * prem, sinarmas = plafon * P.sinarmas / 100, tl = P.tataLaksana;
+  const totalBiaya = adm + asuransi + tl, terima = plafon - totalBiaya, blokir = angs * P.blokirX;
+  const thp = terima - P.spsw - sisa - P.saldoMin - blokir;
+  Object.assign(o, { flat, fac, prem, eff, angsMaks, tmPlafon, plafonMaks, angs, dbr, admPct, adm, asuransi, sinarmas, cadangan: asuransi - sinarmas, tl, totalBiaya, terima, blokir, thp });
+  if (!gp) o.reasons.push('Estimasi gaji pokok 0. Periksa gaji full.');
+  else if (dbr > P.dbr / 100 + 1e-12) o.reasons.push(`Angsuran ${rp(angs)} melebihi ${P.dbr}% gaji pokok (maks ${rp(angsMaks)}). DBR ${pct(dbr)}.`);
+  if (thp < 0) o.reasons.push(`Take home pay minus (${rp(thp)}).`);
+  return o;
+}
+// Tanggal pertama nasabah bisa diajukan bila usianya belum 55 (usia tabel = tahun penuh + 1).
+function tgl55(inp) { const l = pd(inp.tglLahir); return l ? new Date(l.getFullYear() + 54, l.getMonth(), l.getDate()) : null; }
+
+/* ---------- router ---------- */
+const routes = {};
+function go(h) { location.hash = h; }
+function splash(msg) { app(`<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--hd);color:#fff;min-height:100vh;padding:24px;text-align:center"><span style="width:104px;height:104px;border-radius:52px;background:#fff;display:flex;align-items:center;justify-content:center"><img src="logo-cnd.png" alt="" style="width:76px;height:58px;object-fit:contain"></span><b style="font-size:20px">${APP_NAME}</b><span class="small" style="color:#F6E3B0">${esc(msg)}</span></div>`); }
+function render(keepScroll) {
+  if (!db) return;
+  if (!READY.auth) return splash('Memuat…');
+  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  if (!ME) { if (name !== 'login') history.replaceState(null, '', '#login'); return routes.login(); }
+  if (name === 'login') return go(ME.role === 'admin' ? 'admin' : 'home');
+  const fn = routes[name || (ME.role === 'admin' ? 'admin' : 'home')] || routes.home;
+  if (name && (name === 'admin' || name.startsWith('a-')) && ME.role !== 'admin') return go('home');
+  const y = window.scrollY;
+  fn(arg);
+  window.scrollTo(0, keepScroll === true ? y : 0);
+}
+window.addEventListener('hashchange', () => render());
+const app = html => { $('#app').innerHTML = html; };
+const hdr = (title, sub, back, right = '', cls = '') => `<header class="hdr ${cls}">${back ? `<a class="ibtn" href="#${back}" aria-label="Kembali">${svg('back', 22, 2.2)}</a>` : ''}<div class="grow"><h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>${right}</header>`;
+function nav(on) {
+  const it = [['home', 'Beranda', 'home'], ['input', 'Simulasi', 'calc'], ['riwayat', 'Riwayat', 'clock'], ['profil', 'Profil', 'user']];
+  return `<nav class="nav" aria-label="Navigasi utama">${it.map(([h, l, i]) => `<a href="#${h}" class="${on === h ? 'on' : ''}">${svg(i, 22)}${l}</a>`).join('')}</nav>`;
+}
+const mySims = () => SIMS;
+const problems = () => mySims().filter(s => !s.ok && !s.dismissed);
+const logoCnd = (box, w, h) => `<span style="width:${box}px;height:${box}px;border-radius:${box / 2}px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0"><img src="logo-cnd.png" alt="Logo CND" style="width:${w}px;height:${h}px;object-fit:contain"></span>`;
+
+/* ---------- screens ---------- */
+routes.login = () => {
+  const setup = SETUP_DONE === false;
+  app(`<div style="background:var(--hd);color:#fff;padding:64px 24px 96px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;border-bottom:4px solid var(--gold)">
+    <span style="width:128px;height:128px;border-radius:64px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(60,10,5,.18)"><img src="logo-cnd.png" alt="Logo CND" style="width:92px;height:70px;object-fit:contain"></span>
+    <div><h1 style="margin:0;font-size:24px;font-weight:800">${APP_NAME}</h1><div class="small" style="color:#F6E3B0;margin-top:4px;font-size:14px">Kredit Pensiun · Regular, Platinum &amp; SK Terusan</div></div></div>
+  <main style="margin-top:-64px">
+    <form id="lf" class="card" style="box-shadow:0 10px 30px rgba(80,20,10,.12);padding:24px 20px;gap:16px;border:0" autocomplete="on">
+      <div><h2 style="font-size:22px;color:var(--ink);font-weight:800;letter-spacing:0">${setup ? 'Buat akun admin pertama' : 'Masuk'}</h2><p class="muted" style="margin:6px 0 0;font-size:14px">${setup ? 'Belum ada admin di server. Akun ini menjadi admin utama.' : 'Gunakan akun yang dibuat oleh admin.'}</p></div>
+      ${setup ? '<label class="f">Nama lengkap<input name="nama" required></label>' : ''}
+      <label class="f">Username<input name="u" autocomplete="username" autocapitalize="none" required></label>
+      <label class="f">Password<input name="p" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" ${setup ? 'minlength="6"' : ''} required></label>
+      <div id="lerr" class="warn" style="display:${LOGIN_MSG ? 'flex' : 'none'}">${esc(LOGIN_MSG)}</div>
+      <button class="btn" type="submit" id="lb">${setup ? 'Buat admin &amp; masuk' : 'Masuk'}</button>
+      <p class="muted" style="margin:0;font-size:13px;text-align:center">Lupa password? Hubungi admin cabang.</p>
+    </form>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:8px"><span style="width:40px;height:3px;border-radius:2px;background:var(--gold)"></span><span class="xs muted">Versi ${APP_VERSION} · Butuh internet untuk masuk</span></div>
+  </main>`);
+  const err = m => { LOGIN_MSG = m; $('#lerr').style.display = 'flex'; $('#lerr').textContent = m; $('#lb').disabled = false; };
+  $('#lf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target; LOGIN_MSG = ''; $('#lb').disabled = true;
+    const uname = f.u.value.trim().toLowerCase();
+    if (!/^[a-z0-9._-]{3,30}$/.test(uname) && !uname.includes('@')) return err('Username 3–30 karakter: huruf kecil, angka, titik, garis bawah atau strip.');
+    try {
+      if (setup) {
+        const cred = await auth.createUserWithEmailAndPassword(toEmail(uname), f.p.value);
+        const uid = cred.user.uid, batch = db.batch();
+        batch.set(db.collection('users').doc(uid), { username: uname, nama: f.nama.value.trim(), role: 'admin', aktif: true, dibuat: Date.now() });
+        batch.set(db.collection('config').doc('setup'), { admin: uid, t: Date.now() });
+        await batch.commit();
+        await db.collection('config').doc('params').set(DEF_PARAMS).catch(() => {});
+        await db.collection('config').doc('tpl').set(DEF_TPL).catch(() => {});
+        addLog('Pengguna', 'Admin pertama dibuat', f.nama.value.trim());
+      } else {
+        PENDING_LOGIN_LOG = true;
+        await auth.signInWithEmailAndPassword(await loginEmail(uname), f.p.value);
+      }
+    } catch (x) {
+      const c = x && x.code || '';
+      err(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c) ? 'Username atau password salah.'
+        : /too-many-requests/.test(c) ? 'Terlalu banyak percobaan. Coba lagi beberapa menit lagi.'
+        : /network/.test(c) ? 'Tidak dapat terhubung ke server (' + c + '). Periksa koneksi internet.'
+        : /email-already-in-use/.test(c) ? 'Username sudah dipakai.'
+        : /weak-password/.test(c) ? 'Password minimal 6 karakter.'
+        : 'Gagal: ' + (x.message || c));
+    }
+  };
+};
+
+routes.home = () => {
+  const u = me(), list = mySims(), now = today(), h = new Date().getHours();
+  const thisMonth = list.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  const okN = thisMonth.filter(s => s.ok).length, pc = problems().length;
+  const salam = h < 11 ? 'Selamat pagi,' : h < 15 ? 'Selamat siang,' : h < 18 ? 'Selamat sore,' : 'Selamat malam,';
+  app(`<header style="background:var(--hd);color:#fff;padding:22px 20px 72px;border-bottom:4px solid var(--gold);display:flex;align-items:center;gap:12px">
+      ${logoCnd(44, 32, 25)}
+      <div style="flex:1;min-width:0"><div style="font-size:13px;color:#F6E3B0">${salam}</div><h1 style="margin:0;font-size:19px;font-weight:800">${esc(u.nama)}</h1></div>
+      <a class="ibtn soft" href="#notif" style="border-radius:22px" aria-label="Notifikasi, ${pc} perlu ditindaklanjuti">${svg('bell', 22)}${pc ? `<span class="badge" aria-hidden="true">${pc}</span>` : ''}</a>
+    </header>
+    <main style="margin-top:-56px">
+      <section class="card" style="border:0;box-shadow:0 10px 28px rgba(80,20,10,.10);gap:10px"><div class="small b muted">Simulasi ${BLNL[now.getMonth()]} ${now.getFullYear()}</div>
+        <div class="g3"><div><div style="font-size:26px;font-weight:800">${thisMonth.length}</div><div class="small muted">Total</div></div>
+        <div style="border-left:1px solid var(--line);padding-left:12px"><div style="font-size:26px;font-weight:800;color:var(--ok)">${okN}</div><div class="small muted">Bisa diajukan</div></div>
+        <a href="#notif" style="border-left:1px solid var(--line);padding-left:12px;text-decoration:none;color:inherit"><div style="font-size:26px;font-weight:800;color:var(--bad)">${thisMonth.length - okN}</div><div class="small muted">Ditolak</div></a></div></section>
+      <a href="#input" class="btn" style="height:60px;font-size:16px">${svg('plus', 22, 2.2)} Simulasi baru</a>
+      <div class="g2">
+        <div class="kpi"><span class="tag t-reg" style="align-self:flex-start">REGULAR</span><span class="small" style="margin-top:6px">Usia 55–65</span><b style="font-size:18px">12% eff</b><span class="s">Tenor s.d. 20 tahun</span></div>
+        <div class="kpi"><span class="tag t-plat" style="align-self:flex-start">PLATINUM</span><span class="small" style="margin-top:6px">Usia 66 ke atas</span><b style="font-size:18px">13–22% eff</b><span class="s">Tenor s.d. 15 tahun</span></div>
+      </div>
+      <div class="kpi" style="flex-direction:row;align-items:center;gap:12px"><span class="tag t-ter">SK TERUSAN</span><span class="small">Hitungan Platinum · maks ${P.tenorTerusan / 12} tahun · lajang</span></div>
+      <div class="row" style="align-items:baseline;margin-top:4px"><b style="font-size:16px">Simulasi terakhir</b><a href="#riwayat" class="small b" style="text-decoration:none">Lihat semua</a></div>
+      <section style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px">${list.length ? list.slice(0, 3).map((s, i) => simRow(s, i)).join('') : '<div class="empty">Belum ada simulasi. Mulai dengan Simulasi baru.</div>'}</section>
+      ${u.role === 'admin' ? '<a class="btn out" href="#admin">Buka Panel Admin</a>' : ''}
+    </main>${nav('home')}`);
+};
+function simRow(s, i) {
+  const c = s.res || {};
+  return `<a href="#hasil/${s.id}" style="display:flex;align-items:center;gap:12px;padding:12px 0;text-decoration:none;color:var(--ink);${i ? 'border-top:1px solid #F0EBE2' : ''}">
+    <span style="flex:1;display:flex;flex-direction:column;gap:3px;min-width:0"><b style="font-size:14px">${esc(s.inp.nama || '(tanpa nama)')}</b>
+      <span class="small muted">${c.prog ? PROG[c.prog] + ' · ' : ''}${jt(num(s.inp.plafon))} · ${num(s.inp.tenor)} bln${s.ok && c.thp != null ? ' · THP ' + jt(c.thp) : ''}</span></span>
+    <span class="tag ${s.ok ? 't-ok' : 't-bad'}">${s.ok ? 'BISA' : 'TOLAK'}</span></a>`;
+}
+
+routes.input = arg => {
+  const base = { jenis: 'NEW', sk: 'sendiri', nama: '', tglAju: iso(today()), tglLahir: '', gaji: '', status: 'lajang', plafon: '', tenor: '', sisa: '' };
+  let f = arg && SIMS.find(s => s.id === arg) ? Object.assign({}, base, SIMS.find(s => s.id === arg).inp) : Object.assign(base, DRAFT || {});
+  f.tglAju = iso(today()); // tanggal simulasi selalu hari ini
+  const money = k => `<input name="${k}" id="i-${k}" inputmode="numeric" value="${num(f[k]) ? 'Rp ' + nf(num(f[k])) : ''}" placeholder="Rp 0" data-money>`;
+  const keep = () => { DRAFT = f; save(); };
+  const draw = () => {
+    const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, prog = usia ? progOf(usia, f.sk) : (f.sk === 'terusan' ? 'ter' : null);
+    if (f.sk === 'terusan') f.status = 'lajang';
+    const years = usia >= 55 && usia <= 82 ? tenorYears(usia, prog) : [];
+    app(hdr('Simulasi baru', 'Tanggal pengajuan: ' + dShort(today()), 'home') + `<main>
+      <form id="inf" style="display:flex;flex-direction:column;gap:14px" onsubmit="return false">
+      <section class="card"><h2>DATA NASABAH</h2>
+        <label class="f">Nama nasabah<input name="nama" value="${esc(f.nama)}" autocomplete="off"></label>
+        <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis pinjaman</span><div class="seg" role="radiogroup" aria-label="Jenis pinjaman">${[['NEW', 'Baru'], ['TAKE OVER', 'Take over']].map(([k, l]) => `<button type="button" role="radio" data-j="${k}" class="${f.jenis === k ? 'on' : ''}" aria-checked="${f.jenis === k}">${l}</button>`).join('')}</div></div>
+        <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis SK</span><div class="seg" role="radiogroup" aria-label="Jenis SK">${[['sendiri', 'Pensiun Sendiri'], ['terusan', 'SK Terusan']].map(([k, l]) => `<button type="button" role="radio" data-sk="${k}" class="${f.sk === k ? 'on' : ''}" aria-checked="${f.sk === k}">${l}</button>`).join('')}</div>
+          <span class="small muted">SK Terusan memakai hitungan Platinum, tenor maks ${P.tenorTerusan / 12} tahun, status tunjangan hanya Lajang.</span></div>
+        <div style="display:flex;gap:10px;align-items:flex-end"><label class="f" style="flex:1">Tanggal lahir<input type="date" name="tglLahir" max="${iso(today())}" value="${esc(f.tglLahir)}"></label>
+          <div class="badgebox" id="pbadge">${usia ? `<span class="u">Usia ${usia} · otomatis</span><span class="p">${usia < 55 ? 'BELUM 55' : usia > 82 ? 'DI ATAS 82' : PROG[prog].toUpperCase()}</span>` : '<span class="u">Usia · otomatis</span><span class="p">—</span>'}</div></div>
+        <label class="f">Gaji full (total diterima)${money('gaji')}</label>
+        <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Status tunjangan</span><div class="seg" role="radiogroup" aria-label="Status tunjangan">${Object.entries(STATUS).map(([k, l]) => `<button type="button" role="radio" data-st="${k}" class="${f.status === k ? 'on' : ''}" aria-checked="${f.status === k}" ${f.sk === 'terusan' && k !== 'lajang' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+          <div class="est" id="est"></div></div>
+      </section>
+      <section class="card"><h2>PINJAMAN</h2>
+        <div style="display:flex;flex-direction:column;gap:8px"><span class="lbl">Tenor <span style="font-weight:500;color:var(--muted)">${years.length ? `· maks ${years[years.length - 1] * 12} bulan untuk usia ${usia}` : ''}</span></span>
+          ${years.length ? `<div class="tenors">${years.map(y => `<button type="button" data-tn="${y * 12}" class="${num(f.tenor) === y * 12 ? 'on' : ''}">${y * 12}</button>`).join('')}</div>` : `<div class="note">${!lahir ? 'Isi tanggal lahir untuk melihat pilihan tenor.' : usia < 55 ? `Usia ${usia} belum mencapai 55 tahun. Bisa diajukan mulai ${dShort(tgl55(f))}.` : 'Usia di luar batas tabel (maks 82 tahun).'}</div>`}
+          <span class="small muted" id="rate"></span></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><label class="f">Plafon${money('plafon')}</label><div class="pmx" id="pmx" aria-live="polite"></div></div>
+        ${f.jenis === 'TAKE OVER' ? `<label class="f">Sisa pinjaman (take over)${money('sisa')}</label>` : ''}
+      </section></form></main>
+      <div class="foot"><button class="btn" id="hit">Hitung simulasi</button></div>`);
+    document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { f.jenis = b.dataset.j; keep(); draw(); });
+    document.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { f.sk = b.dataset.sk; fixTenor(); keep(); draw(); });
+    document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (b.disabled) return; f.status = b.dataset.st; keep(); draw(); });
+    document.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { f.tenor = b.dataset.tn; keep(); draw(); });
+    const form = $('#inf');
+    form.addEventListener('input', e => {
+      const t = e.target; if (t.dataset.money !== undefined) { const v = num(t.value); t.value = v ? 'Rp ' + nf(v) : ''; }
+      f[t.name] = t.dataset.money !== undefined ? String(num(t.value)) : t.value; keep(); live();
+    });
+    form.tglLahir.addEventListener('change', () => { fixTenor(); keep(); draw(); });
+    live();
+    $('#hit').onclick = () => sheet(f);
+  };
+  // tenor yang tidak tersedia untuk usia/program baru dikosongkan
+  const fixTenor = () => { const l = pd(f.tglLahir); if (!l) return; const u = fullYears(l, today()) + 1; if (!tenorYears(u, progOf(u, f.sk)).includes(num(f.tenor) / 12)) f.tenor = ''; };
+  const live = () => {
+    const full = num(f.gaji), st = f.sk === 'terusan' ? 'lajang' : f.status, gp = gajiPokok(full, st);
+    $('#est').innerHTML = `<div class="row" style="align-items:baseline"><span class="small b" style="color:#6B4F0C">Estimasi gaji pokok</span><b style="font-size:16px">${full ? rp(gp) : '—'}</b></div><span class="small muted">${full ? gpRumus(full, st) + ', dibulatkan ke bawah ke ratusan' : 'Isi gaji full sesuai Jumlah Kotor di slip Taspen.'}</span>`;
+    const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, box = $('#pmx'), plaf = num(f.plafon);
+    const prog = usia ? progOf(usia, f.sk) : null, years = usia >= 55 && usia <= 82 ? tenorYears(usia, prog) : [];
+    const yr = num(f.tenor) / 12 && years.includes(num(f.tenor) / 12) ? num(f.tenor) / 12 : years[years.length - 1];
+    if (!yr || !gp) { $('#rate').textContent = ''; box.className = 'pmx'; box.innerHTML = '<span>Isi tanggal lahir, gaji full dan tenor untuk melihat plafon maksimal.</span>'; return; }
+    const c = calc(Object.assign({}, f, { tenor: String(yr * 12), plafon: String(plaf || 1) }));
+    $('#rate').textContent = `${PROG[prog]} · bunga efektif ${pct(c.eff, 0)} · rate flat ${pct(c.flat)} per tahun${num(f.tenor) ? '' : ' (tenor maks)'}`;
+    const pm = c.plafonMaks, over = plaf > pm + 0.5, w = Math.min(100, plaf / pm * 100);
+    box.className = 'pmx' + (over ? ' over' : '');
+    box.innerHTML = `<div class="bar" role="img" aria-label="Plafon ${Math.round(w)}% dari maksimal"><i style="width:${w}%"></i></div>
+      <div class="top"><span>Plafon maksimal <b>${rp(pm)}</b></span><button type="button" id="pakai">Pakai maksimal</button></div>
+      <span class="st">${plaf ? (over ? `Melebihi plafon maksimal ${rp(plaf - pm)}` : `Terpakai ${Math.round(w)}%`) : 'Belum diisi'} · tenor ${yr * 12} bln</span>`;
+    $('#pakai').onclick = () => { const v = Math.floor(pm / 100000) * 100000; f.plafon = String(v); if (!num(f.tenor)) f.tenor = String(yr * 12); keep(); draw(); };
+  };
+  draw();
+};
+function simRecord(f, c) {
+  const pick = ['usia', 'prog', 'status', 'gp', 'flat', 'eff', 'angs', 'dbr', 'plafonMaks', 'totalBiaya', 'terima', 'blokir', 'thp'];
+  const r = {}; pick.forEach(k => { if (c[k] !== undefined) r[k] = typeof c[k] === 'number' ? Math.round(c[k] * 1e6) / 1e6 : c[k]; });
+  return r;
+}
+function sheet(f) {
+  const c = calc(f), ok = c.reasons.length === 0, el = document.createElement('div'), has = c.angs !== undefined;
+  el.className = 'sheet';
+  el.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="dt">
+    <div style="display:flex;align-items:center;gap:12px"><span class="circle" style="background:${ok ? '#E3F2E7' : '#FBE4E2'};color:${ok ? 'var(--ok)' : 'var(--bad)'}">${svg(ok ? 'check' : 'x', 24, 2.4)}</span>
+      <div><h2 id="dt" style="margin:0;font-size:18px">${ok ? 'Bisa diajukan' : 'Belum bisa diajukan'}</h2><div class="small muted">${ok ? 'Semua syarat terpenuhi' : 'Periksa alasan di bawah'}</div></div></div>
+    ${has ? `<div style="background:var(--bg);border-radius:12px;padding:4px 12px">
+      <div class="row" style="padding:7px 0;font-size:13px"><span class="k">Program</span><b>${PROG[c.prog]} · usia ${c.usia}</b></div>
+      <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">Angsuran / bulan</span><b style="color:${c.dbr > P.dbr / 100 ? 'var(--bad)' : 'inherit'}">${rp(c.angs)}</b></div>
+      <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">DBR</span><b>${pct(c.dbr)}</b></div>
+      <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">Take home pay</span><b style="color:${c.thp < 0 ? 'var(--bad)' : 'var(--ok)'}">${rp(c.thp)}</b></div></div>` : ''}
+    ${c.reasons.map(x => `<div class="warn">${svg('x', 16, 2.4)}<span>${esc(x)}</span></div>`).join('')}
+    ${ok ? '<button class="btn" id="sv">Lihat hasil simulasi</button>' : (c.usia ? '<button class="btn out sm" id="sv">Simpan sebagai catatan</button>' : '')}
+    <button class="btn ghost sm" id="cl">${ok ? 'Kembali ke input' : 'Ubah data'}</button></div>`;
+  document.body.appendChild(el);
+  const close = () => el.remove();
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  $('#cl').onclick = close;
+  const sv = $('#sv');
+  if (sv) sv.onclick = () => {
+    const ref = db.collection('sims').doc();
+    const s = { t: Date.now(), by: ME.uid, byNama: ME.nama, inp: Object.assign({}, f), ok, reasons: c.reasons, res: simRecord(f, c), dismissed: false };
+    SIMS.unshift(Object.assign({ id: ref.id }, s)); ref.set(s).catch(x => alertBox('Gagal menyimpan: ' + x.message));
+    DRAFT = null; save(); close();
+    go(ok ? 'hasil/' + ref.id : 'notif');
+  };
+}
+function getSim(id) { const s = SIMS.find(x => x.id === id); if (!s) { if (!READY.sims) splash('Memuat data…'); else go('riwayat'); return null; } return s; }
+routes.hasil = id => {
+  const s = getSim(id); if (!s) return;
+  const c = calc(s.inp), ok = c.reasons.length === 0;
+  const sub = (s.inp.nama || '-') + (c.usia ? ' · usia ' + c.usia : '');
+  if (!ok || !s.ok) {
+    app(hdr('Hasil simulasi', sub, 'riwayat') + `<main><div class="status bad">${svg('x', 20, 2.4)} Belum bisa diajukan</div>
+      ${(c.reasons.length ? c.reasons : s.reasons).map(x => `<div class="warn">${svg('x', 16, 2.4)}<span>${esc(x)}</span></div>`).join('')}
+      ${c.usia && c.usia < 55 ? `<div class="note" style="color:var(--ink)">Bisa diajukan mulai <b>${dShort(tgl55(s.inp))}</b> (usia tabel 55).</div>` : ''}
+      <a class="btn" href="#input/${s.id}">Ubah data &amp; hitung ulang</a></main>`); return;
+  }
+  const L = (k, v, cls = '') => `<div class="row" style="padding:9px 0;font-size:14px${cls}"><span>${k}</span><span style="white-space:nowrap">${v}</span></div>`;
+  app(hdr('Hasil simulasi', sub + ' · ' + PROG[c.prog], 'riwayat') + `<main>
+    ${pd(s.inp.tglAju) < today() ? `<div class="note" style="color:var(--ink)">Dihitung per tanggal <b>${dShort(pd(s.inp.tglAju))}</b>. Usia & rate bisa berbeda bila dihitung hari ini. <a href="#input/${s.id}" class="b">Hitung ulang hari ini</a></div>` : ''}
+    <section class="card" style="gap:14px">
+      <div class="status ok">${svg('check', 20, 2.4)} Bisa diajukan</div>
+      <div class="g2"><div><div class="small muted">Angsuran / bulan</div><div style="font-size:21px;font-weight:800;margin-top:2px">${rp(c.angs)}</div><div class="small muted">${c.tenor} bulan</div></div>
+        <div><div class="small muted">Take home pay</div><div style="font-size:21px;font-weight:800;margin-top:2px;color:var(--hd)">${rp(c.thp)}</div><div class="small muted">diterima nasabah</div></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="row small"><span class="k">DBR (angsuran ÷ gaji pokok)</span><span><b>${pct(c.dbr)}</b> dari batas ${P.dbr}%</span></div>
+        <div style="height:8px;border-radius:4px;background:var(--seg);overflow:hidden"><div style="width:${Math.min(100, c.dbr / (P.dbr / 100) * 100)}%;height:8px;border-radius:4px;background:var(--gold)"></div></div></div>
+    </section>
+    <section class="card" style="gap:0;padding:6px 16px">
+      ${L('<span class="k">Gaji full</span>', '<b>' + rp(c.full) + '</b>', ';border-bottom:1px solid #F0EBE2')}
+      ${L(`<span class="k">Estimasi gaji pokok (${STATUS[c.status].toLowerCase()})</span>`, '<b>' + rp(c.gp) + '</b>', ';border-bottom:1px solid #F0EBE2')}
+      ${L('<span class="k">Bunga efektif / rate flat</span>', `<b>${pct(c.eff, 0)} / ${pct(c.flat)}</b>`, ';border-bottom:1px solid #F0EBE2')}
+      ${L('<span class="k">Plafon maksimal</span>', '<b>' + rp(c.plafonMaks) + '</b>')}
+    </section>
+    <section class="card" style="gap:0;padding:14px 16px 6px"><h2 style="margin-bottom:4px">RINCIAN</h2>
+      ${L('Plafon', '<b>' + rp(c.plafon) + '</b>')}
+      ${L(`<span class="k">Biaya adm (${dc(c.admPct, 0)}%)</span>`, '− ' + rp(c.adm))}
+      ${L(`<span class="k">Asuransi &amp; cadangan (${pct(c.prem)})</span>`, '− ' + rp(c.asuransi))}
+      ${L('<span class="k">Biaya tata laksana</span>', '− ' + rp(c.tl), ';border-bottom:1px solid #F0EBE2')}
+      ${L('<b>Terima bersih</b>', '<b>' + rp(c.terima) + '</b>')}
+      ${L('<span class="k">SPSW</span>', '− ' + rp(P.spsw))}
+      ${c.sisa ? L('<span class="k">Sisa pinjaman (take over)</span>', '− ' + rp(c.sisa)) : ''}
+      ${L('<span class="k">Saldo minimum</span>', '− ' + rp(P.saldoMin))}
+      ${L(`<span class="k">Blokir angsuran (${P.blokirX}×)</span>`, '− ' + rp(c.blokir), ';border-bottom:1px solid #F0EBE2')}
+      <div class="row" style="padding:12px 0;font-size:16px;font-weight:800;color:var(--hd)"><span>Take home pay</span><span>${rp(c.thp)}</span></div>
+    </section></main>
+    <div class="foot"><div class="g2"><a class="btn ghost" href="#input/${s.id}">Ubah data</a><a class="btn" href="#cetak/${s.id}">Cetak / bagikan</a></div></div>`);
+};
+function shareText(s, c) {
+  const nm = (s.inp.nama || '').trim();
+  return `${nm ? 'Bapak/Ibu ' + nm + ', b' : 'B'}erikut hasil simulasi kredit pensiun: angsuran ${rp(c.angs)}/bulan selama ${c.tenor} bulan, take home pay ${rp(c.thp)}. Simulasi ini bukan persetujuan kredit.`;
+}
+routes.cetak = id => {
+  const s = getSim(id); if (!s) return; const c = calc(s.inp); if (c.reasons.length) return go('hasil/' + id);
+  const lahir = pd(s.inp.tglLahir);
+  const r = (k, v, cls = '') => `<div class="pr ${cls}"><span>${k}</span><span>${v}</span></div>`;
+  app(hdr('Pratinjau cetak', '', 'hasil/' + id) + `<main class="printzone" style="background:#E9E4DA">
+    <article class="paper" id="paper"><div class="frame">
+      <div class="ph"><img src="logo-sampoerna.png" alt="Bank Sampoerna"><div style="flex:1;text-align:center;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:800;letter-spacing:1px">${esc(T.judul)}</span><span style="font-size:10px;font-weight:700;color:var(--hd2);letter-spacing:.4px">${esc(T.fronting)}</span></div><span style="font-size:9px;font-weight:800;color:#fff;background:${c.prog === 'ter' ? '#5B3A8C' : 'var(--ink)'};border-radius:4px;padding:3px 6px">${PROG[c.prog].toUpperCase()}</span></div>
+      <div style="height:6px"></div>
+      ${r('Jenis Pinjaman', esc(s.inp.jenis === 'TAKE OVER' ? 'TAKE OVER' : 'NEW'), 'in b')}
+      ${r('Nama', esc((s.inp.nama || '-').toUpperCase()), 'in b')}
+      ${r('Tanggal Lahir', lahir ? dXl(lahir) : '-', 'in')}
+      ${r('Usia', c.usia)}
+      ${r('Gaji Full', nf(c.full), 'in')}
+      ${r('Status Tunjangan', STATUS[c.status].toUpperCase(), 'in')}
+      ${r('Manfaat Pensiun (Pokok)', nf(c.gp))}
+      ${r('Plafond', nf(c.plafon), 'in')}
+      ${r('Tenor (Bulan)', c.tenor, 'in')}
+      ${r('Tenor (Tahun)', c.tenor / 12)}
+      ${r('Angsuran', nf2(c.angs), 'hi')}
+      ${r('DBR', pct(c.dbr), 'hi')}
+      ${r('Plafond Maksimal', nf(c.plafonMaks), 'b')}
+      <div class="band">HASIL SIMULASI</div>
+      ${r('Plafond', nf(c.plafon))}${r('Adm', nf(c.adm))}${r('Asuransi &amp; Cadangan', nf(c.asuransi))}${r('Biaya Tata Laksana', nf(c.tl))}${r('SPSW', nf(P.spsw))}
+      ${r('Sisa Pinjaman (Take Over)', c.sisa ? nf(c.sisa) : '-', 'in')}${r('Saldo Minimum', nf(P.saldoMin))}${r('Refund', '-')}${r('Total Biaya', nf(c.totalBiaya))}
+      ${r('Terima Bersih', nf(c.terima), 'hi')}${r('Blokir Angsuran', nf(c.blokir))}${r('Take Home Pay', nf(c.thp), 'hi')}
+      <div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="width:170px;border:1px solid var(--ink);display:flex;flex-direction:column"><div style="font-size:9px;text-align:center;padding:3px;border-bottom:1px solid var(--ink)">Marketing</div><div style="height:42px"></div><div style="font-size:9px;text-align:center;padding:3px;font-weight:700">${esc(userName(s.by) || s.byNama || ME.nama)}</div></div></div>
+      <div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:8px;color:#6E6962"><span>Dicetak ${dXl(today())}${T.showFoot ? ' · ' + esc(T.foot) : ''}</span><span style="flex-shrink:0">${APP_NAME}</span></div>
+    </div></article></main>
+    <div class="foot"><div class="g2"><button class="btn ghost sm" id="pr">${svg('print', 18)} Cetak / PDF</button><button class="btn sm" id="sh">${svg('share', 18)} Bagikan</button></div></div>`);
+  $('#pr').onclick = () => { if (window.Android && Android.print) Android.print('Simulasi ' + (s.inp.nama || '')); else window.print(); };
+  $('#sh').onclick = () => shareSheet(s, c);
+};
+function shareSheet(s, c) {
+  const el = document.createElement('div'); el.className = 'sheet';
+  const fname = 'Simulasi_' + ((s.inp.nama || 'nasabah').trim().replace(/\s+/g, '-')) + '_' + dXl(today());
+  el.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="bgt">
+    <div style="width:40px;height:4px;border-radius:2px;background:var(--field);align-self:center"></div>
+    <div class="row" style="align-items:center"><h2 id="bgt" style="margin:0;font-size:18px">Bagikan hasil simulasi</h2><button class="ibtn" id="bx" aria-label="Tutup" style="color:var(--ink);margin-right:-10px">${svg('x', 22)}</button></div>
+    <div style="display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:14px;padding:10px">
+      <span style="width:54px;height:72px;flex-shrink:0;background:#fff;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;gap:4px"><img src="logo-sampoerna.png" alt="" style="width:42px;height:14px;object-fit:contain"><i style="height:2px;background:var(--hd)"></i><i style="height:3px;background:#E3DCCF;width:80%"></i><i style="height:3px;background:#E3DCCF"></i><i style="height:6px;background:var(--cream);margin-top:auto"></i></span>
+      <div style="min-width:0"><b style="font-size:14px;overflow-wrap:anywhere">${esc(fname)}</b><div class="small muted">${PROG[c.prog]} · angsuran ${rp(c.angs)} · THP ${rp(c.thp)}</div></div></div>
+    <label class="f">Pesan (bisa diubah)<textarea id="bmsg" rows="5">${esc(shareText(s, c))}</textarea></label>
+    <div class="g2"><button class="btn ghost sm" id="bpdf">${svg('print', 18)} Simpan PDF</button><button class="btn sm" id="bgo">${svg('share', 18)} Bagikan</button></div>
+    <span class="xs muted">Simpan PDF membuka dialog cetak; pilih "Simpan sebagai PDF", lalu kirim file PDF-nya bersama pesan ini.</span></div>`;
+  document.body.appendChild(el);
+  const close = () => el.remove();
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  $('#bx').onclick = close;
+  $('#bpdf').onclick = () => { close(); if (window.Android && Android.print) Android.print(fname); else window.print(); };
+  $('#bgo').onclick = async () => {
+    const text = $('#bmsg').value; addLog('Simulasi', 'Hasil simulasi dibagikan', s.inp.nama || '');
+    if (window.Android && Android.share) Android.share(text);
+    else if (navigator.share) { try { await navigator.share({ title: APP_NAME, text }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(text); alertBox('Pesan disalin.'); } catch (e) {} }
+  };
+}
+function askBox(msg, okLabel, onOk) { const el = document.createElement('div'); el.className = 'sheet'; el.innerHTML = `<div role="dialog" aria-modal="true"><b style="font-size:16px">${esc(msg)}</b><button class="btn" id="ak">${esc(okLabel)}</button><button class="btn ghost sm" id="ac2">Batal</button></div>`; document.body.appendChild(el); $('#ak').onclick = () => { el.remove(); onOk(); }; $('#ac2').onclick = () => el.remove(); }
+function alertBox(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = msg; d.setAttribute('role', 'status'); d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1C1B1A;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;z-index:60;max-width:90vw'; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+
+routes.riwayat = () => {
+  let tab = 'all', q = '';
+  const draw = () => {
+    const list = mySims().filter(s => (tab === 'all' || (tab === 'ok' ? s.ok : tab === 'bad' ? !s.ok : (s.res || {}).prog === tab)) && (!q || (s.inp.nama || '').toLowerCase().includes(q)));
+    let last = '';
+    $('#rl').innerHTML = list.length ? list.map(s => { const d = dShort(new Date(s.t)); const h = d !== last ? `<div class="xs b muted" style="padding:8px 2px 0;letter-spacing:.05em">${d === dShort(today()) ? 'HARI INI' : d.toUpperCase()}</div>` : ''; last = d; return h + `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px">${simRow(s, 0)}</div>`; }).join('') : '<div class="empty">Tidak ada simulasi.</div>';
+    document.querySelectorAll('#rc .chip').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  };
+  app(`<header class="hdr" style="flex-direction:column;align-items:stretch;gap:12px;padding:18px 16px 16px"><h1>Riwayat simulasi</h1>
+    <label style="height:44px;border-radius:12px;background:#fff;display:flex;align-items:center;gap:8px;padding:0 12px;color:#6E6962">${svg('clock', 18)}<input id="rq" placeholder="Cari nama nasabah" type="search" style="border:0;outline:none;font-size:15px;flex:1;background:transparent;color:var(--ink)"></label></header><main>
+    <div class="chips" id="rc">${[['all', 'Semua'], ['ok', 'Bisa diajukan'], ['bad', 'Ditolak'], ['reg', 'Regular'], ['plat', 'Platinum'], ['ter', 'SK Terusan']].map(([k, l]) => `<button class="chip" data-k="${k}">${l}</button>`).join('')}</div>
+    <div id="rl" style="display:flex;flex-direction:column;gap:8px"></div></main>${nav('riwayat')}`);
+  $('#rq').oninput = e => { q = e.target.value.toLowerCase(); draw(); };
+  document.querySelectorAll('#rc .chip').forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
+  draw();
+};
+
+routes.notif = () => {
+  const now = today();
+  // Nasabah ditolak + nasabah yang usianya akan pindah program (Regular → Platinum) dalam 60 hari.
+  const rejected = problems().map(s => { const c = calc(s.inp); return { s, c, kind: c.usia && c.usia < 55 ? 'muda' : c.dbr > P.dbr / 100 ? 'dbr' : c.thp < 0 ? 'thp' : 'lain' }; });
+  const pindah = mySims().filter(s => s.ok && s.inp.sk !== 'terusan').map(s => { const l = pd(s.inp.tglLahir); if (!l) return null; const d = new Date(l.getFullYear() + 65, l.getMonth(), l.getDate()); const days = (d - now) / 864e5; return days > 0 && days <= 60 ? { s, d } : null; }).filter(Boolean);
+  const card = (bg, fg, icon, title, body, extra = '') => `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:12px"><span class="circle" style="width:40px;height:40px;background:${bg};color:${fg}">${svg(icon, 20, 2.2)}</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:14px">${title}</b><span class="small muted">${body}</span>${extra}</div></div>`;
+  app(`<header class="hdr" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 16px 16px"><div style="display:flex;align-items:center;gap:6px;margin-left:-8px"><a class="ibtn" href="#home" aria-label="Kembali">${svg('back', 22, 2.2)}</a><h1>Notifikasi</h1></div><div class="sub" style="font-size:13px;padding-left:2px">Nasabah yang bisa dihubungi lagi</div></header><main>
+    ${pindah.map(({ s, d }) => card('#F8EDCF', '#7A5A0E', 'clock', `${esc(s.inp.nama || '(tanpa nama)')} pindah program ${dShort(d)}`, 'Usia naik ke 66: dari Regular menjadi Platinum. Angsuran dan biaya akan berubah.', `<a href="#input/${s.id}" class="small b" style="margin-top:6px">Simulasikan ulang</a>`)).join('')}
+    ${rejected.map(({ s, c, kind }) => card(kind === 'muda' ? '#F8EDCF' : '#FBE4E2', kind === 'muda' ? '#7A5A0E' : '#B3261E', kind === 'muda' ? 'clock' : 'warn',
+      `${esc(s.inp.nama || '(tanpa nama)')} belum bisa diajukan`,
+      kind === 'muda' ? `Usia ${c.usia}. Bisa diajukan mulai ${dShort(tgl55(s.inp))}.` : esc(c.reasons[0] || (s.reasons || [])[0] || ''),
+      `<div style="display:flex;gap:8px;margin-top:8px"><a class="btn sm out" style="height:38px;font-size:13px" href="#input/${s.id}">Ubah data</a><button class="btn sm ghost" style="height:38px;font-size:13px" data-dis="${s.id}">Tandai selesai</button></div>`)).join('')}
+    ${!pindah.length && !rejected.length ? '<div class="empty">Tidak ada nasabah yang perlu ditindaklanjuti.</div>' : ''}</main>${nav('')}`);
+  document.querySelectorAll('[data-dis]').forEach(b => b.onclick = () => { const s = SIMS.find(x => x.id === b.dataset.dis); s.dismissed = true; db.collection('sims').doc(s.id).update({ dismissed: true }).catch(x => alertBox(x.message)); routes.notif(); });
+};
+
+routes.profil = () => {
+  const u = me(), list = mySims(), now = today();
+  const bln = list.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
+  app(`<header style="background:var(--hd);color:#fff;padding:28px 16px 64px;border-bottom:4px solid var(--gold);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+      <span style="width:84px;height:84px;border-radius:42px;background:#fff;border:3px solid var(--gold);color:var(--hd);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">${esc(ini(u.nama))}</span>
+      <div><h1 style="margin:0;font-size:20px;font-weight:800">${esc(u.nama)}</h1><div style="font-size:13px;color:#F6E3B0;margin-top:2px">@${esc(u.username)} · ${u.role === 'admin' ? 'Admin' : 'Marketing'}</div></div></header>
+    <main style="margin-top:-44px">
+      <section class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:0;box-shadow:0 10px 28px rgba(80,20,10,.10)">
+        <div><b style="font-size:20px">${bln}</b><div class="small muted">Bulan ini</div></div><div style="border-left:1px solid var(--line)"><b style="font-size:20px">${list.length}</b><div class="small muted">Total</div></div><div style="border-left:1px solid var(--line)"><b style="font-size:20px">${list.filter(s => s.ok).length}</b><div class="small muted">Bisa</div></div></section>
+      <section style="background:#fff;border:1px solid var(--line);border-radius:14px">
+        ${u.role === 'admin' ? `<a href="#admin" style="display:flex;align-items:center;gap:12px;padding:14px;text-decoration:none;color:var(--ink);border-bottom:1px solid #F0EBE2"><span style="color:var(--goldt)">${svg('shield')}</span><span style="flex:1;font-size:15px;font-weight:600">Menu admin</span><span class="tag t-reg">ADMIN</span></a>` : ''}
+        <a href="#riwayat" style="display:flex;align-items:center;gap:12px;padding:14px;text-decoration:none;color:var(--ink);border-bottom:1px solid #F0EBE2">${svg('clock')}<span style="flex:1;font-size:15px;font-weight:600">Riwayat simulasi saya</span></a>
+        <div style="display:flex;align-items:center;gap:12px;padding:14px">${svg('doc')}<span style="flex:1;font-size:15px;font-weight:600">Tentang aplikasi</span><span class="small muted">v${APP_VERSION}</span></div></section>
+      ${u.role === 'admin' ? `<form class="card" id="pw"><h2>UBAH PASSWORD</h2><label class="f">Password lama<input type="password" name="o" autocomplete="current-password"></label><label class="f">Password baru<input type="password" name="n" autocomplete="new-password" minlength="6"></label><button class="btn sm out" type="submit">Simpan password</button></form>` : '<p class="small muted" style="margin:0;padding:0 4px">Password hanya bisa diubah oleh admin.</p>'}
+      <button class="btn danger" id="lo">${svg('out', 18)} Keluar</button></main>${nav('profil')}`);
+  $('#lo').onclick = async () => { addLog('Login', 'Keluar dari aplikasi', ''); await auth.signOut(); go('login'); };
+  if ($('#pw')) $('#pw').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.n.value.length < 6) return alertBox('Password baru minimal 6 karakter.'); try { const cu = auth.currentUser; await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email, f.o.value)); await cu.updatePassword(f.n.value); addLog('Pengguna', 'Password diubah', u.nama); f.reset(); alertBox('Password tersimpan.'); } catch (x) { alertBox(/wrong-password|invalid-credential/.test(x.code || '') ? 'Password lama salah.' : 'Gagal: ' + (x.message || x.code)); } };
+};
+
+/* ---------- admin ---------- */
+routes.admin = () => {
+  const now = today(), bln = SIMS.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
+  const items = [['a-param', 'Parameter produk', 'Biaya, DBR, tunjangan', 'sliders', '#FBE4E2', 'var(--hd)'], ['a-user', 'Pengguna', 'Tambah, nonaktifkan, password', 'users', '#F8EDCF', 'var(--goldt)'],
+    ['a-sim', 'Data simulasi', 'Semua staff', 'table', '#F3EEE5', '#3B3833'], ['a-lap', 'Laporan', 'Per staff & bulan', 'chart', '#E3F2E7', 'var(--ok)'],
+    ['a-tpl', 'Template cetak', 'Judul & catatan kaki', 'doc', '#F3EEE5', '#3B3833'], ['a-log', 'Log aktivitas', 'Login & perubahan', 'list', '#F3EEE5', '#3B3833']];
+  app(hdr('Menu admin', 'Kelola produk, pengguna, dan data', 'home', '', 'dark') + `<main>
+      <section class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><div style="font-size:22px;font-weight:800">${USERS.length ? USERS.filter(u => u.aktif && !u.movedTo).length : '…'}</div><div class="small muted">Staff aktif</div></div><div><div style="font-size:22px;font-weight:800">${bln.length}</div><div class="small muted">Simulasi ${BLN[now.getMonth()]}</div></div><div><div style="font-size:22px;font-weight:800;color:var(--ok)">${bln.length ? Math.round(bln.filter(s => s.ok).length / bln.length * 100) : 0}%</div><div class="small muted">Bisa diajukan</div></div></section>
+      <nav class="menu" aria-label="Menu admin">${items.map(([h, t, s, i, bg, fg]) => `<a href="#${h}"><span class="mi" style="background:${bg};color:${fg}">${svg(i, 22)}</span><b style="font-size:15px">${t}</b><span class="small muted">${s}</span></a>`).join('')}</nav>
+      <div class="note">Perubahan parameter berlaku untuk simulasi baru dan saat simulasi dibuka ulang, tanpa update aplikasi.</div></main>`);
+};
+routes['a-param'] = () => {
+  let tab = 'reg';
+  const draw = () => {
+    const per = { reg: [['admReg', 'Biaya adm (%)']], plat: [['admPlat', 'Biaya adm (%)']], ter: [['admTer', 'Biaya adm (%)'], ['tenorTerusan', 'Tenor maks (bln)']] }[tab];
+    const common = [['dbr', 'Batas DBR (%)'], ['tataLaksana', 'Biaya tata laksana', 1], ['spsw', 'SPSW', 1], ['saldoMin', 'Saldo minimum', 1], ['blokirX', 'Blokir (× angsuran)'], ['sinarmas', 'Asuransi Sinarmas (%)'], ['beras', 'Tunjangan beras / orang', 1], ['pembagiPas', 'Pembagi ada pasangan'], ['pembagiAnak', 'Pembagi pasangan + 1 anak']];
+    const row = ([k, l, m], last) => `<label style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;${last ? '' : 'border-bottom:1px solid #F0EBE2'}"><span style="font-size:14px;color:#3B3833">${l}</span><input name="${k}" inputmode="decimal" value="${m ? nf(P[k]) : dc(P[k], k.startsWith('pembagi') ? 2 : k === 'sinarmas' ? 2 : 0).replace(/,00$/, '')}" style="width:120px;height:38px;border:1.5px solid var(--field);border-radius:10px;padding:0 10px;font-size:14px;text-align:right"></label>`;
+    const t = tableOf(tab), ages = tab === 'reg' ? [55, 64, 65] : tab === 'plat' ? [66, 70, 75] : [55, 66, 75];
+    app(hdr('Parameter produk', 'Berlaku tanpa update aplikasi', 'admin', '', 'dark') + `<main><form id="pf" style="display:flex;flex-direction:column;gap:14px">
+      <div class="seg">${Object.entries(PROG).map(([k, l]) => `<button type="button" data-pt="${k}" class="${tab === k ? 'on' : ''}">${l}</button>`).join('')}</div>
+      <section class="card" style="gap:0;padding:6px 16px">${per.map((x, i) => row(x, i === per.length - 1)).join('')}</section>
+      <section class="card" style="gap:0;padding:6px 16px"><h2 style="padding:10px 0 2px">BERLAKU UNTUK SEMUA PROGRAM</h2>${common.map((x, i) => row(x, i === common.length - 1)).join('')}</section>
+      <section class="card" style="gap:10px"><h2>TABEL RATE FLAT (USIA × TAHUN) · CONTOH</h2>
+        <div style="display:grid;grid-template-columns:44px repeat(5,minmax(0,1fr));font-size:12px;text-align:right;row-gap:6px"><span style="text-align:left;color:#6E6962;font-weight:700">Usia</span>${[1, 5, 10, 15, 20].map(y => `<span style="color:#6E6962;font-weight:700">${y}</span>`).join('')}
+        ${ages.map(a => `<span style="text-align:left">${a}</span>` + [1, 5, 10, 15, 20].map(y => { const v = t.flat[a] && t.flat[a][y - 1]; return v && (tab !== 'ter' || y * 12 <= P.tenorTerusan) ? `<span>${pct(v)}</span>` : '<span style="color:#9A948A">—</span>'; }).join('')).join('')}</div>
+        <span class="xs muted">Tabel rate, premi asuransi dan faktor plafon mengikuti Excel resmi Simulasi_DLP_SMS.V16. Perubahan tabel dilakukan lewat update aplikasi.</span></section>
+      <button class="btn" type="submit">Simpan parameter</button><button class="btn ghost sm" type="button" id="rs">Kembalikan ke default</button></form></main>`);
+    document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { tab = b.dataset.pt; draw(); });
+    $('#pf').onsubmit = e => {
+      e.preventDefault(); const f = e.target, ch = [];
+      [...per, ...common].forEach(([k, l, m]) => { const v = m ? num(f[k].value) : dec(f[k].value); if (v !== P[k]) { ch.push(`${l}: ${P[k]} → ${v}`); P[k] = v; } });
+      if (!ch.length) return alertBox('Tidak ada perubahan.');
+      db.collection('config').doc('params').set(P).then(() => { addLog('Parameter', 'Parameter produk diubah', ch.join('; ')); alertBox('Parameter tersimpan untuk semua pengguna.'); }).catch(x => alertBox(errText(x)));
+    };
+    $('#rs').onclick = () => askBox('Kembalikan semua parameter ke nilai default?', 'Kembalikan', () => { P = Object.assign({}, DEF_PARAMS); db.collection('config').doc('params').set(P).then(() => addLog('Parameter', 'Parameter dikembalikan ke default', '')); draw(); });
+  };
+  draw();
+};
+routes['a-user'] = () => {
+  if (document.querySelector('#nu')) { drawUsers(); return; }
+  app(hdr('Pengguna', 'Akun staff mitra & admin', 'admin', '', 'dark') + `<main><div id="ul" style="display:flex;flex-direction:column;gap:8px"></div>
+    <form class="card" id="nu"><h2>TAMBAH PENGGUNA</h2><label class="f">Nama lengkap<input name="nama" required></label><div class="g2"><label class="f">Username<input name="u" required autocomplete="off" autocapitalize="none" pattern="[a-z0-9._\\-]{3,30}" title="3–30 huruf kecil, angka, titik, garis bawah atau strip"></label><label class="f">Password awal<input name="p" required minlength="6" autocomplete="new-password"></label></div>
+      <label class="f">Peran<select name="role"><option value="staff">Marketing (staff)</option><option value="admin">Admin</option></select></label><button class="btn sm" type="submit" id="nub">${svg('plus', 18)} Tambah</button></form></main>`);
+  $('#nu').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, uname = f.u.value.trim().toLowerCase(); $('#nub').disabled = true;
+    try {
+      // akun dibuat lewat instance kedua agar admin tidak ikut ter-logout
+      const sec = firebase.apps.find(x => x.name === 'sec') || firebase.initializeApp(FB_CONFIG, 'sec');
+      const cred = await sec.auth().createUserWithEmailAndPassword(toEmail(uname), f.p.value);
+      await db.collection('users').doc(cred.user.uid).set({ username: uname, nama: f.nama.value.trim(), role: f.role.value, aktif: true, dibuat: Date.now() });
+      await sec.auth().signOut();
+      addLog('Pengguna', 'Pengguna ditambahkan', f.nama.value.trim() + ' (@' + uname + ')'); f.reset(); alertBox('Pengguna ditambahkan.');
+    } catch (x) { alertBox(/email-already-in-use/.test(x.code || '') ? 'Username sudah dipakai.' : errText(x)); }
+    $('#nub').disabled = false;
+  };
+  drawUsers();
+};
+function drawUsers() {
+  const el = $('#ul'); if (!el) return;
+  const list = USERS.filter(u => !u.movedTo);
+  el.innerHTML = list.length ? list.sort((a, b) => (a.nama || '').localeCompare(b.nama || '')).map(u => `<div class="item"><span class="av">${esc(ini(u.nama))}</span><span style="flex:1;min-width:0"><b style="font-size:14px">${esc(u.nama)}</b><div class="xs muted">${u.role === 'admin' ? 'Admin' : 'Marketing'} · @${esc(u.username)} · ${SIMS.filter(s => s.by === u.uid).length} simulasi</div></span>
+    ${u.uid === ME.uid ? '<span class="tag t-ok">ANDA</span>' : `<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${u.role === 'staff' ? `<button class="chip" data-pw="${esc(u.uid)}">Ubah password</button>` : ''}<button class="chip ${u.aktif ? '' : 'on'}" data-uid="${esc(u.uid)}">${u.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span>`}</div>`).join('') : '<div class="empty">Memuat pengguna…</div>';
+  document.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => resetPassword(USERS.find(x => x.uid === b.dataset.pw)));
+  document.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => { const u = USERS.find(x => x.uid === b.dataset.uid); db.collection('users').doc(u.uid).update({ aktif: !u.aktif }).then(() => addLog('Pengguna', 'Pengguna ' + (!u.aktif ? 'diaktifkan' : 'dinonaktifkan'), u.nama)).catch(x => alertBox(x.message)); });
+}
+/* Admin mengganti password staff.
+   Firebase (paket gratis, tanpa server) tidak mengizinkan admin mengganti password akun lain secara langsung.
+   Jadi: dibuat akun login baru dengan password baru untuk username yang sama, riwayat simulasi dipindah
+   ke akun baru, akun lama dinonaktifkan, dan logins/{username} menunjuk ke email login yang baru. */
+function resetPassword(u) {
+  if (!u) return;
+  const sh = document.createElement('div'); sh.className = 'sheet';
+  sh.innerHTML = `<div role="dialog" aria-modal="true" aria-labelledby="rpt"><h2 id="rpt" style="margin:0;font-size:17px">Ubah password staff</h2>
+    <p class="small muted" style="margin:0">${esc(u.nama)} · @${esc(u.username)}</p>
+    <form id="rpf" style="display:flex;flex-direction:column;gap:10px"><label class="f">Password baru<input name="a" type="password" minlength="6" required autocomplete="new-password"></label>
+    <label class="f">Ulangi password baru<input name="b" type="password" minlength="6" required autocomplete="new-password"></label>
+    <div class="note">Username tetap sama. Riwayat simulasi ikut dipindah. Jika staff sedang masuk di HP-nya, ia akan diminta masuk lagi dengan password baru.</div>
+    <div id="rpe"></div>
+    <button class="btn" type="submit" id="rpb">Simpan password baru</button><button class="btn out" type="button" id="rpc">Batal</button></form></div>`;
+  document.body.appendChild(sh);
+  const close = () => sh.remove();
+  sh.querySelector('#rpc').onclick = close; sh.onclick = e => { if (e.target === sh) close(); };
+  sh.querySelector('[name=a]').focus();
+  sh.querySelector('#rpf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target, btn = sh.querySelector('#rpb'), out = sh.querySelector('#rpe');
+    const fail = m => { out.innerHTML = `<div class="warn">${svg('x', 16, 2.4)}<span>${esc(m)}</span></div>`; btn.disabled = false; btn.textContent = 'Simpan password baru'; };
+    if (f.a.value.length < 6) return fail('Password minimal 6 karakter.');
+    if (f.a.value !== f.b.value) return fail('Kedua password tidak sama.');
+    btn.disabled = true; btn.textContent = 'Menyimpan…';
+    const uname = u.username, email = `${uname}.p${Date.now().toString(36)}@${EMAIL_DOMAIN}`;
+    const sec = firebase.apps.find(x => x.name === 'sec') || firebase.initializeApp(FB_CONFIG, 'sec');
+    let nu;
+    try {
+      nu = (await sec.auth().createUserWithEmailAndPassword(email, f.a.value)).user.uid;
+      await sec.auth().signOut();
+    } catch (x) { return fail(/weak-password/.test(x.code || '') ? 'Password terlalu lemah (minimal 6 karakter).' : errText(x)); }
+    try {
+      const b = db.batch(), now = Date.now();
+      b.set(db.collection('users').doc(nu), { username: uname, nama: u.nama, role: u.role, aktif: true, dibuat: u.dibuat || now, prev: u.uid, pwDiubah: now });
+      b.update(db.collection('users').doc(u.uid), { aktif: false, movedTo: nu });
+      b.set(db.collection('logins').doc(uname), { email, uid: nu, t: now });
+      await b.commit();
+      const snap = await db.collection('sims').where('by', '==', u.uid).get();
+      for (let i = 0; i < snap.docs.length; i += 400) {
+        const bb = db.batch(); snap.docs.slice(i, i + 400).forEach(d => bb.update(d.ref, { by: nu })); await bb.commit();
+      }
+    } catch (x) { return fail('Akun login baru sudah dibuat, tetapi data belum dipindah. ' + errText(x)); }
+    addLog('Pengguna', 'Password staff diubah admin', u.nama + ' (@' + uname + ')');
+    close(); alertBox('Password ' + u.nama + ' sudah diubah. Beri tahu staff password barunya.');
+  };
+}
+routes['a-sim'] = () => {
+  let tab = 'all';
+  const draw = () => { const list = SIMS.filter(s => tab === 'all' || (tab === 'ok' ? s.ok : !s.ok));
+    document.querySelectorAll('#ac .chip').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+    $('#al').innerHTML = list.length ? list.map(s => `<a class="item" href="#hasil/${s.id}" style="flex-direction:column;align-items:stretch;gap:6px"><span class="row"><b style="font-size:14px">${esc(s.inp.nama || '(tanpa nama)')}</b><span class="tag ${s.ok ? 't-ok' : 't-bad'}">${s.ok ? 'BISA' : 'TOLAK'}</span></span><span class="row small"><span class="muted">${esc(userName(s.by) || s.byNama || '-')} · ${s.res && s.res.prog ? PROG[s.res.prog] : '-'}</span><b>Rp ${jt(num(s.inp.plafon))}</b></span><span class="xs muted">${dShort(new Date(s.t))}</span></a>`).join('') : '<div class="empty">Belum ada simulasi.</div>'; };
+  app(hdr('Data simulasi', SIMS.length + ' simulasi', 'admin', `<button class="ibtn soft" id="ex" aria-label="Ekspor CSV">${svg('table')}</button>`, 'dark') + `<main><div class="chips" id="ac">${[['all', 'Semua'], ['ok', 'Bisa'], ['bad', 'Ditolak']].map(([k, l]) => `<button class="chip" data-k="${k}">${l}</button>`).join('')}</div><div id="al" style="display:flex;flex-direction:column;gap:8px"></div></main>`);
+  document.querySelectorAll('#ac .chip').forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
+  $('#ex').onclick = () => {
+    const head = ['Tanggal', 'Staff', 'Nama', 'Jenis Pinjaman', 'Jenis SK', 'Program', 'Usia', 'Gaji Full', 'Status Tunjangan', 'Gaji Pokok', 'Plafon', 'Tenor', 'Angsuran', 'DBR', 'Terima Bersih', 'Take Home Pay', 'Status'];
+    const rows = SIMS.map(s => { const c = calc(s.inp, pd(s.inp.tglAju)); return [dShort(new Date(s.t)), userName(s.by) || s.byNama || '', s.inp.nama, s.inp.jenis, s.inp.sk === 'terusan' ? 'SK Terusan' : 'Pensiun Sendiri', c.prog ? PROG[c.prog] : '', c.usia || '', num(s.inp.gaji), c.status ? STATUS[c.status] : '', c.gp || '', num(s.inp.plafon), num(s.inp.tenor), Math.round(c.angs || 0), c.dbr ? pct(c.dbr) : '', Math.round(c.terima || 0), Math.round(c.thp || 0), s.ok ? 'Bisa' : 'Ditolak']; });
+    const csv = [head, ...rows].map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\n');
+    if (window.Android && Android.saveText) Android.saveText('data-simulasi-cnd-sampoerna.csv', csv);
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'data-simulasi-cnd-sampoerna.csv'; a.click(); }
+  };
+  draw();
+};
+routes['a-lap'] = () => {
+  const now = today(), months = [];
+  for (let k = 5; k >= 0; k--) months.push(new Date(now.getFullYear(), now.getMonth() - k, 1));
+  const inM = (s, m) => { const d = new Date(s.t); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); };
+  const progs = [['reg', '#C9A13B'], ['plat', '#1C1B1A'], ['ter', '#5B3A8C']];
+  const data = months.map(m => progs.map(([p]) => SIMS.filter(s => inM(s, m) && (s.res || {}).prog === p).length)), max = Math.max(1, ...data.flat());
+  const by = {}; SIMS.forEach(s => by[s.by] = (by[s.by] || 0) + 1);
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  app(hdr('Laporan', '6 bulan terakhir', 'admin', '', 'dark') + `<main>
+    <div class="g2"><div class="kpi"><span class="l">Total simulasi</span><span class="v">${SIMS.length}</span><span class="s">${SIMS.filter(s => s.ok).length} bisa · ${SIMS.filter(s => !s.ok).length} ditolak</span></div><div class="kpi"><span class="l">Total plafon</span><span class="v">Rp ${jt(SIMS.reduce((a, s) => a + num(s.inp.plafon), 0))}</span></div></div>
+    <section class="card"><b>Simulasi per bulan</b><div class="xs muted" style="display:flex;gap:14px;flex-wrap:wrap">${progs.map(([p, c]) => `<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c}"></span> ${PROG[p]}</span>`).join('')}</div>
+      <div role="img" aria-label="Grafik simulasi per bulan" style="height:150px;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;border-bottom:1px solid var(--line)">${data.map(v => `<div style="display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%">${v.map((n, i) => `<span title="${n}" style="width:10px;border-radius:4px 4px 0 0;background:${progs[i][1]};height:${Math.max(2, n / max * 100)}%"></span>`).join('')}</div>`).join('')}</div>
+      <div class="xs muted" style="display:grid;grid-template-columns:repeat(6,1fr);text-align:center;gap:8px">${months.map(m => `<span>${BLN[m.getMonth()]}</span>`).join('')}</div></section>
+    <section class="card" style="gap:6px"><b>Top staff</b>${top.length ? top.map(([u, n], i) => { const x = USERS.find(y => y.uid === u); return `<div class="row small" style="border-top:1px solid #F0EBE2;padding-top:6px"><span><b>${i + 1}</b> &nbsp;${esc(x ? x.nama : u)}</span><span class="muted">${n} simulasi</span></div>`; }).join('') : '<div class="empty">Belum ada data.</div>'}</section></main>`);
+};
+routes['a-tpl'] = () => {
+  app(hdr('Template cetak', 'Lembar simulasi untuk nasabah', 'admin', '', 'dark') + `<main><form id="tf" style="display:flex;flex-direction:column;gap:12px">
+    <section class="card"><h2>TEKS</h2><label class="f">Judul<input name="judul" value="${esc(T.judul)}"></label><label class="f">Teks di bawah judul<input name="fronting" value="${esc(T.fronting)}"></label>
+      <label class="f">Catatan kaki<input name="foot" value="${esc(T.foot)}"></label>
+      <label style="display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:14px">Tampilkan catatan kaki<input type="checkbox" name="showFoot" ${T.showFoot ? 'checked' : ''} style="width:22px;height:22px;accent-color:var(--hd)"></label></section>
+    <button class="btn" type="submit">Simpan template</button></form></main>`);
+  $('#tf').onsubmit = e => { e.preventDefault(); const f = e.target; T.judul = f.judul.value; T.fronting = f.fronting.value; T.foot = f.foot.value; T.showFoot = f.showFoot.checked; db.collection('config').doc('tpl').set(T).then(() => { addLog('Template', 'Template cetak diperbarui', `${T.judul} · ${T.fronting}`); alertBox('Template tersimpan.'); }).catch(x => alertBox(errText(x))); };
+};
+routes['a-log'] = () => {
+  let tab = 'all';
+  const col = { Simulasi: ['#FBE4E2', 'var(--hd)', 'share'], Parameter: ['#F8EDCF', 'var(--goldt)', 'sliders'], Pengguna: ['#E3F2E7', 'var(--ok)', 'users'], Template: ['#F3EEE5', '#3B3833', 'doc'], Login: ['#F3EEE5', 'var(--ink)', 'out'] };
+  const draw = () => { const list = LOG.filter(l => tab === 'all' || l.kind === tab); let last = '';
+    document.querySelectorAll('#lc .chip').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+    $('#ll').innerHTML = list.length ? list.map(l => { const d = new Date(l.t), ds = dShort(d), h = ds !== last ? `<div class="small b muted" style="padding:8px 2px 4px">${ds}</div>` : ''; last = ds; const c = col[l.kind] || col.Login;
+      return h + `<div style="display:flex;gap:12px;margin-bottom:8px"><span class="circle" style="width:34px;height:34px;border-radius:10px;background:${c[0]};color:${c[1]}">${svg(c[2], 16)}</span><div style="flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0"><b style="font-size:13px">${esc(l.what)}</b>${l.detail ? `<div class="small muted" style="word-break:break-word">${esc(l.detail)}</div>` : ''}<div class="xs muted">${esc(l.who)} · ${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}</div></div></div>`; }).join('') : '<div class="empty">Belum ada aktivitas.</div>'; };
+  app(hdr('Log aktivitas', 'Riwayat perubahan & akses', 'admin', '', 'dark') + `<main><div class="chips" id="lc">${['all', 'Simulasi', 'Parameter', 'Pengguna', 'Template', 'Login'].map(k => `<button class="chip" data-k="${k}">${k === 'all' ? 'Semua' : k}</button>`).join('')}</div><div id="ll"></div></main>`);
+  document.querySelectorAll('#lc .chip').forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
+  draw();
+};
+
+function boot(tries) {
+  if (window.firebase && firebase.auth && firebase.firestore) { initFirebase(); return render(); }
+  if (tries === 0) { // salinan lokal tidak ada: ambil dari CDN
+    const v = '10.12.2', list = ['app', 'auth', 'firestore'];
+    let n = 0; const next = () => { if (n >= list.length) return boot(1); const sc = document.createElement('script'); sc.src = `https://cdn.jsdelivr.net/npm/firebase@${v}/firebase-${list[n++]}-compat.js`; sc.onload = next; sc.onerror = () => boot(2); document.head.appendChild(sc); };
+    splash('Memuat…'); return next();
+  }
+  splash('Tidak dapat terhubung ke server. Periksa koneksi internet lalu buka ulang aplikasi.');
+}
+if (!window.__NO_BOOT__) boot(0);
+</script>
+</body>
+</html>
