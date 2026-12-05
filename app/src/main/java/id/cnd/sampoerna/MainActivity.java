@@ -185,7 +185,7 @@ public class MainActivity extends AppCompatActivity {
                 i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
                 i.putExtra(Intent.EXTRA_TEXT, title);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                startActivity(Intent.createChooser(i, "Bagikan hasil TIF"));
+                startActivity(Intent.createChooser(i, "Bagikan simulasi"));
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this, "Gagal membagikan gambar", Toast.LENGTH_SHORT).show());
             }
