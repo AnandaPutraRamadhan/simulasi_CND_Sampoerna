@@ -116,6 +116,51 @@ public class MainActivity extends AppCompatActivity {
         webView.saveState(outState);
     }
 
+    private void js(String code) { runOnUiThread(() -> webView.evaluateJavascript(code, null)); }
+
+    /** Unduh APK rilis Sampoerna dan buka pemasang Android. */
+    private void downloadApk(String url) {
+        new Thread(() -> {
+            java.net.HttpURLConnection connection = null;
+            try {
+                File dir = new File(getCacheDir(), "updates");
+                if (!dir.exists() && !dir.mkdirs()) throw new Exception("folder");
+                File apk = new File(dir, "SimulasiCNDxSampoerna.apk");
+                java.net.URL current = new java.net.URL(url);
+                int hops = 0, code;
+                while (true) {
+                    connection = (java.net.HttpURLConnection) current.openConnection();
+                    connection.setConnectTimeout(20000); connection.setReadTimeout(60000); connection.setInstanceFollowRedirects(false);
+                    code = connection.getResponseCode();
+                    if (code >= 300 && code < 400 && hops++ < 6) {
+                        String location = connection.getHeaderField("Location"); connection.disconnect();
+                        if (location == null) throw new Exception("redirect");
+                        current = new java.net.URL(current, location); continue;
+                    }
+                    break;
+                }
+                if (code != 200) throw new Exception("HTTP " + code);
+                long total = connection.getContentLengthLong(), received = 0; int last = -1;
+                try (java.io.InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(apk)) {
+                    byte[] buffer = new byte[16384]; int n;
+                    while ((n = in.read(buffer)) > 0) {
+                        out.write(buffer, 0, n); received += n;
+                        int percent = total > 0 ? (int) (received * 100 / total) : -1;
+                        if (percent != last) { last = percent; final int p = percent; js("window.onUpd && window.onUpd(" + p + ")"); }
+                    }
+                } finally { connection.disconnect(); }
+                Uri uri = FileProvider.getUriForFile(this, getPackageName() + ".files", apk);
+                Intent intent = new Intent(Intent.ACTION_VIEW);
+                intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                js("window.onUpd && window.onUpd('install')"); startActivity(intent);
+            } catch (Exception e) {
+                String message = String.valueOf(e.getMessage()).replaceAll("[^A-Za-z0-9 .:_-]", "");
+                js("window.onUpd && window.onUpd('error:" + message + "')");
+            } finally { if (connection != null) connection.disconnect(); }
+        }).start();
+    }
+
     private Uri cacheFile(String name, byte[] bytes) throws Exception {
         File dir = new File(getCacheDir(), "exports");
         if (!dir.exists() && !dir.mkdirs()) throw new Exception("cache");
@@ -126,6 +171,19 @@ public class MainActivity extends AppCompatActivity {
 
     /** Fungsi yang dipanggil dari JavaScript (window.Android). */
     private class Bridge {
+        @JavascriptInterface
+        public boolean canInstall() { return Build.VERSION.SDK_INT < 26 || getPackageManager().canRequestPackageInstalls(); }
+
+        @JavascriptInterface
+        public void openInstallSettings() {
+            if (Build.VERSION.SDK_INT >= 26) runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))));
+        }
+
+        @JavascriptInterface
+        public void downloadUpdate(String url) {
+            if (url != null && url.startsWith("https://github.com/AnandaPutraRamadhan/simulasi_CND_Sampoerna/releases/latest/download/SimulasiCNDxSampoerna.apk")) downloadApk(url);
+        }
+
         @JavascriptInterface
         public void print(final String jobName) {
             runOnUiThread(() -> {

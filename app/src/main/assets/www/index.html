@@ -116,7 +116,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.2.3';
+const APP_VERSION = '1.2.6';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -134,7 +134,7 @@ const TBL = {"REG":{"flat":{"55":[0.0662,0.0649,0.0653,0.0661,0.067,0.068,0.069,
 const DEF_PARAMS = { dbr: 95, admReg: 6, admPlat: 7, admTer: 7, tataLaksana: 750000, spsw: 20000, saldoMin: 100000, blokirX: 2, sinarmas: 1.18, beras: 72420, pembagiPas: 1.10, pembagiAnak: 1.12, tenorTerusan: 120 };
 const DEF_TPL = { judul: 'SIMULASI', fronting: 'Fronting - CND', showFoot: true, foot: 'Simulasi ini bukan persetujuan kredit. Angka dapat berubah sesuai tanggal pengajuan.' };
 let P = Object.assign({}, DEF_PARAMS), T = Object.assign({}, DEF_TPL);
-let ME = null, USERS = [], SIMS = [], LOG = [], SETUP_DONE = null;
+let ME = null, USERS = [], SIMS = [], LOG = [], SETUP_DONE = null, UPD = null;
 let READY = { auth: false, sims: false };
 let DRAFT = local.get('draft', null);
 const save = () => local.set('draft', DRAFT);
@@ -174,6 +174,7 @@ function errText(err) {
 function startListeners() {
   const isAdmin = ME.role === 'admin';
   unsub.push(db.collection('config').doc('params').onSnapshot(d => { P = Object.assign({}, DEF_PARAMS, d.exists ? d.data() : {}); refresh(); }, () => {}));
+  unsub.push(db.collection('config').doc('update').onSnapshot(d => { UPD = d.exists ? d.data() : null; updGate(); refresh(); }, () => {}));
   unsub.push(db.collection('config').doc('tpl').onSnapshot(d => { T = Object.assign({}, DEF_TPL, d.exists ? d.data() : {}); refresh(); }, () => {}));
   const q = isAdmin ? db.collection('sims').orderBy('t', 'desc').limit(1000) : db.collection('sims').where('by', '==', ME.uid);
   unsub.push(q.onSnapshot(snap => { SIMS = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t); READY.sims = true; refresh(); },
@@ -183,7 +184,7 @@ function startListeners() {
     unsub.push(db.collection('logs').orderBy('t', 'desc').limit(300).onSnapshot(snap => { LOG = snap.docs.map(d => d.data()); refresh(); }, () => {}));
   }
 }
-const LIVE = ['home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'hasil', 'cetak'];
+const LIVE = ['home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'a-upd', 'hasil', 'cetak'];
 function refresh() { const r = location.hash.replace(/^#\/?/, '').split('/')[0] || 'home'; if (ME && LIVE.includes(r) && !document.querySelector('.sheet')) render(true); }
 const userName = uid => { const u = USERS.find(x => x.uid === uid); return u ? u.nama : null; };
 let LOGIN_MSG = '', PENDING_LOGIN_LOG = false, SETTING_UP = false;
@@ -227,7 +228,9 @@ const svg = (k, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 
 
 /* ---------- perhitungan (Simulasi_DLP_SMS.V16 + pedoman estimasi gaji pokok) ---------- */
 const PROG = { reg: 'Regular', plat: 'Platinum', ter: 'SK Terusan' };
-const STATUS = { lajang: 'Lajang', pasangan: 'Ada pasangan', anak: 'Pasangan + 1 anak' };
+const STATUS = { lajang: 'Lajang', pasangan: 'Ada pasangan', anak: 'Pasangan + 1 anak', pokok: 'Gaji pokok' };
+const DBR_MAX_PERCENT = 95;
+const dbrSimLimit = () => Math.min(num(P.dbr), DBR_MAX_PERCENT) / 100;
 const progTag = p => `<span class="tag t-${p === 'reg' ? 'reg' : p === 'plat' ? 'plat' : 'ter'}">${PROG[p].toUpperCase()}</span>`;
 function progOf(usia, sk) { return sk === 'terusan' ? 'ter' : usia <= 65 ? 'reg' : 'plat'; }
 function tableOf(prog) { return prog === 'reg' ? TBL.REG : TBL.PEN; }
@@ -244,10 +247,12 @@ function tenorYears(usia, prog) {
 // Estimasi gaji pokok dari gaji full (Jumlah Kotor slip Taspen): (gaji full − beras × jiwa) ÷ pembagi, dibulatkan ke bawah ke ratusan.
 function gajiPokok(full, status) {
   if (!full) return 0;
+  if (status === 'pokok') return full;
   const g = status === 'pasangan' ? (full - 2 * P.beras) / P.pembagiPas : status === 'anak' ? (full - 3 * P.beras) / P.pembagiAnak : full - P.beras;
   return Math.max(0, Math.floor(g / 100 + 1e-9) * 100);
 }
 function gpRumus(full, status) {
+  if (status === 'pokok') return 'Gaji pokok digunakan apa adanya';
   return status === 'pasangan' ? `(${nf(full)} − ${nf(P.beras)} × 2) ÷ ${dc(P.pembagiPas)}` : status === 'anak' ? `(${nf(full)} − ${nf(P.beras)} × 3) ÷ ${dc(P.pembagiAnak)}` : `${nf(full)} − ${nf(P.beras)}`;
 }
 function calc(inp, reqOverride) {
@@ -255,14 +260,14 @@ function calc(inp, reqOverride) {
   const full = num(inp.gaji), plafon = num(inp.plafon), tenor = num(inp.tenor), sisa = inp.jenis === 'TAKE OVER' ? num(inp.sisa) : 0;
   const o = { reasons: [] };
   if (!lahir || !full || !plafon || !tenor) { o.reasons.push('Lengkapi tanggal lahir, gaji full, plafon dan tenor.'); return o; }
-  const usia = fullYears(lahir, req) + 1, prog = progOf(usia, inp.sk), status = prog === 'ter' ? 'lajang' : (inp.status || 'lajang');
+  const usia = fullYears(lahir, req) + 1, prog = progOf(usia, inp.sk), status = prog === 'ter' ? (inp.status === 'pokok' ? 'pokok' : 'lajang') : (inp.status || 'lajang');
   const gp = gajiPokok(full, status), years = tenorYears(usia, prog), yr = tenor / 12, t = tableOf(prog);
   Object.assign(o, { req, usia, prog, status, full, gp, plafon, tenor, sisa, years, tenorMaks: years.length ? years[years.length - 1] * 12 : 0 });
   if (usia < 55) { o.reasons.push(`Usia ${usia} tahun (tahun penuh + 1) belum mencapai 55 tahun.`); return o; }
   if (usia > 82) { o.reasons.push(`Usia ${usia} tahun melebihi batas tabel (82 tahun).`); return o; }
   if (!Number.isInteger(yr) || !years.includes(yr)) { o.reasons.push(years.length ? `Tenor ${tenor} bln tidak tersedia untuk usia ${usia} (${PROG[prog]}). Pilih 12 s.d. ${o.tenorMaks} bln, kelipatan 12.` : `Tidak ada tenor yang tersedia untuk usia ${usia} (${PROG[prog]}).`); return o; }
   const flat = t.flat[usia][yr - 1], fac = t.fac[usia][yr - 1], prem = t.prem[usia][yr - 1], eff = t.eff[usia][yr - 1];
-  const angsMaks = gp * P.dbr / 100;
+  const angsMaks = gp * dbrSimLimit();
   const tmPlafon = prog === 'ter' ? P.tenorTerusan : usia > 69 ? 120 : Math.min(180, (83 - usia) * 12);
   const plafonMaks = angsMaks * tmPlafon / (tmPlafon * fac + 1);
   const angs = plafon / tenor + plafon * flat / 12, dbr = gp ? angs / gp : Infinity;
@@ -271,9 +276,8 @@ function calc(inp, reqOverride) {
   const totalBiaya = adm + asuransi + tl, terima = plafon - totalBiaya, blokir = angs * P.blokirX;
   const thp = terima - P.spsw - sisa - P.saldoMin - blokir;
   Object.assign(o, { sisaGaji: full - angs, flat, fac, prem, eff, angsMaks, tmPlafon, plafonMaks, angs, dbr, admPct, adm, asuransi, sinarmas, cadangan: asuransi - sinarmas, tl, totalBiaya, terima, blokir, thp });
-  if (plafon > plafonMaks + 0.5) o.reasons.push(`Plafon ${rp(plafon)} melebihi plafon maksimal ${rp(plafonMaks)}. Turunkan plafon.`);
-  if (!gp) o.reasons.push('Estimasi gaji pokok 0. Periksa gaji full.');
-  else if (dbr > P.dbr / 100 + 1e-12) o.reasons.push(`Angsuran ${rp(angs)} melebihi ${P.dbr}% gaji pokok (maks ${rp(angsMaks)}). DBR ${pct(dbr)}.`);
+  if (!gp) o.reasons.push(inp.status === 'pokok' ? 'Gaji pokok 0. Periksa nilai gaji pokok.' : 'Estimasi gaji pokok 0. Periksa gaji full.');
+  else if (dbr > dbrSimLimit() + 1e-12) o.reasons.push(`DBR ${pct(dbr)} melebihi batas DBR maksimum (${pct(dbrSimLimit())}). Turunkan plafon atau periksa gaji pokok.`);
   if (thp < 0) o.reasons.push(`Take home pay minus (${rp(thp)}).`);
   return o;
 }
@@ -379,7 +383,7 @@ routes.home = () => {
         <div class="g3"><div><div style="font-size:26px;font-weight:800">${thisMonth.length}</div><div class="small muted">Total</div></div>
         <div style="border-left:1px solid var(--line);padding-left:12px"><div style="font-size:26px;font-weight:800;color:var(--ok)">${okN}</div><div class="small muted">Bisa diajukan</div></div>
         <a href="#notif" style="border-left:1px solid var(--line);padding-left:12px;text-decoration:none;color:inherit"><div style="font-size:26px;font-weight:800;color:var(--bad)">${thisMonth.length - okN}</div><div class="small muted">Ditolak</div></a></div></section>
-      <a href="#input" class="btn" style="height:60px;font-size:16px">${svg('plus', 22, 2.2)} Simulasi baru</a>
+      ${updBanner()}<a href="#input" class="btn" style="height:60px;font-size:16px">${svg('plus', 22, 2.2)} Simulasi baru</a>
       <div class="g2">
         <div class="kpi"><span class="tag t-reg" style="align-self:flex-start">REGULAR</span><span class="small" style="margin-top:6px">Usia 55–65</span><b style="font-size:18px">12% eff</b><span class="s">Tenor s.d. 20 tahun</span></div>
         <div class="kpi"><span class="tag t-plat" style="align-self:flex-start">PLATINUM</span><span class="small" style="margin-top:6px">Usia 66 ke atas</span><b style="font-size:18px">13–22% eff</b><span class="s">Tenor s.d. 15 tahun</span></div>
@@ -424,7 +428,7 @@ routes.input = arg => {
   const form = () => $('#inf');
   const draw = () => {
     const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, prog = usia ? progOf(usia, f.sk) : (f.sk === 'terusan' ? 'ter' : null);
-    if (f.sk === 'terusan') f.status = 'lajang';
+    if (f.sk === 'terusan' && !['lajang', 'pokok'].includes(f.status)) f.status = 'lajang';
     const years = usia >= 55 && usia <= 82 ? tenorYears(usia, prog) : [];
     app(hdr('Simulasi baru', 'Tanggal pengajuan: ' + dShort(today()), 'home') + `<main>
       <form id="inf" style="display:flex;flex-direction:column;gap:14px" onsubmit="return false">
@@ -432,12 +436,12 @@ routes.input = arg => {
         <label class="f">Nama nasabah<input name="nama" value="${esc(f.nama)}" autocomplete="off"></label>
         <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis pinjaman</span><div class="seg" role="radiogroup" aria-label="Jenis pinjaman">${[['NEW', 'Baru'], ['TAKE OVER', 'Take over']].map(([k, l]) => `<button type="button" role="radio" data-j="${k}" class="${f.jenis === k ? 'on' : ''}" aria-checked="${f.jenis === k}">${l}</button>`).join('')}</div></div>
         <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Jenis SK</span><div class="seg" role="radiogroup" aria-label="Jenis SK">${[['sendiri', 'Pensiun Sendiri'], ['terusan', 'SK Terusan']].map(([k, l]) => `<button type="button" role="radio" data-sk="${k}" class="${f.sk === k ? 'on' : ''}" aria-checked="${f.sk === k}">${l}</button>`).join('')}</div>
-          <span class="small muted">SK Terusan memakai hitungan Platinum, tenor maks ${P.tenorTerusan / 12} tahun, status tunjangan hanya Lajang.</span></div>
+          <span class="small muted">SK Terusan memakai hitungan Platinum, tenor maks ${P.tenorTerusan / 12} tahun, status tunjangan Lajang atau Gaji pokok.</span></div>
         <div style="display:flex;gap:10px;align-items:flex-end"><div class="f" style="flex:1;min-width:0"><span id="tll">Tanggal lahir</span><div class="dmy" role="group" aria-labelledby="tll">${[['d', 'Tgl', 'DD', 2], ['m', 'Bln', 'MM', 2], ['y', 'Thn', 'YYYY', 4]].map(([k, a, ph, n], i) => `${i ? '<i>/</i>' : ''}<input data-dp="${k}" inputmode="numeric" pattern="[0-9]*" maxlength="${n}" placeholder="${ph}" aria-label="${a}" value="${DP[k]}" class="${DP.bad ? 'bad' : ''}" autocomplete="off">`).join('')}</div></div>
           <div class="badgebox" id="pbadge">${usia ? `<span class="u">Usia ${usia} · otomatis</span><span class="p">${usia < 55 ? 'BELUM 55' : usia > 82 ? 'DI ATAS 82' : PROG[prog].toUpperCase()}</span>` : '<span class="u">Usia · otomatis</span><span class="p">—</span>'}</div></div>
         <span class="small ${DP.bad ? 'err' : 'muted'}" id="dph" style="margin-top:-8px">${DP.bad ? DP.bad : lahir ? 'Lahir ' + dLong(lahir) : 'Ketik tanggal, bulan, lalu tahun. Contoh: 10 / 03 / 1955'}</span>
-        <label class="f">Gaji full (total diterima)${money('gaji')}</label>
-        <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Status tunjangan</span><div class="seg" role="radiogroup" aria-label="Status tunjangan">${Object.entries(STATUS).map(([k, l]) => `<button type="button" role="radio" data-st="${k}" class="${f.status === k ? 'on' : ''}" aria-checked="${f.status === k}" ${f.sk === 'terusan' && k !== 'lajang' ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+        <label class="f">${f.status === 'pokok' ? 'Gaji pokok' : 'Gaji full (total diterima)'}${money('gaji')}</label>
+        <div style="display:flex;flex-direction:column;gap:5px"><span class="lbl">Status tunjangan</span><div class="seg" role="radiogroup" aria-label="Status tunjangan">${Object.entries(STATUS).map(([k, l]) => `<button type="button" role="radio" data-st="${k}" class="${f.status === k ? 'on' : ''}" aria-checked="${f.status === k}" ${f.sk === 'terusan' && !['lajang', 'pokok'].includes(k) ? 'disabled' : ''}>${l}</button>`).join('')}</div>
           <div class="est" id="est"></div></div>
       </section>
       <section class="card"><h2>PINJAMAN</h2>
@@ -449,7 +453,7 @@ routes.input = arg => {
       </section></form></main>
       <div class="foot"><span class="small err" id="hitn" role="status" hidden></span><button class="btn" id="hit">Hitung simulasi</button></div>`);
     document.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { f.jenis = b.dataset.j; keep(); draw(); });
-    document.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { f.sk = b.dataset.sk; fixTenor(); keep(); draw(); });
+    document.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { f.sk = b.dataset.sk; if (f.sk === 'terusan' && !['lajang', 'pokok'].includes(f.status)) f.status = 'lajang'; fixTenor(); keep(); draw(); });
     document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (b.disabled) return; f.status = b.dataset.st; keep(); draw(); });
     document.querySelectorAll('[data-tn]').forEach(b => b.onclick = () => { f.tenor = b.dataset.tn; keep(); draw(); });
     const form = $('#inf');
@@ -466,21 +470,24 @@ routes.input = arg => {
   // tenor yang tidak tersedia untuk usia/program baru dikosongkan
   const fixTenor = () => { const l = pd(f.tglLahir); if (!l) return; const u = fullYears(l, today()) + 1; if (!tenorYears(u, progOf(u, f.sk)).includes(num(f.tenor) / 12)) f.tenor = ''; };
   const live = () => {
-    const full = num(f.gaji), st = f.sk === 'terusan' ? 'lajang' : f.status, gp = gajiPokok(full, st);
-    $('#est').innerHTML = `<div class="row" style="align-items:baseline"><span class="small b" style="color:#6B4F0C">Estimasi gaji pokok</span><b style="font-size:16px">${full ? rp(gp) : '—'}</b></div><span class="small muted">${full ? gpRumus(full, st) + ', dibulatkan ke bawah ke ratusan' : 'Isi gaji full sesuai Jumlah Kotor di slip Taspen.'}</span>`;
+    const full = num(f.gaji), st = f.sk === 'terusan' && !['lajang', 'pokok'].includes(f.status) ? 'lajang' : f.status, gp = gajiPokok(full, st);
+    const gpTitle = st === 'pokok' ? 'Gaji pokok' : 'Estimasi gaji pokok';
+    const gpHelp = full ? (st === 'pokok' ? gpRumus(full, st) : gpRumus(full, st) + ', dibulatkan ke bawah ke ratusan') : (st === 'pokok' ? 'Isi gaji pokok sesuai slip Taspen.' : 'Isi gaji full sesuai Jumlah Kotor di slip Taspen.');
+    $('#est').innerHTML = `<div class="row" style="align-items:baseline"><span class="small b" style="color:#6B4F0C">${gpTitle}</span><b style="font-size:16px">${full ? rp(gp) : '—'}</b></div><span class="small muted">${gpHelp}</span>`;
     const lahir = pd(f.tglLahir), usia = lahir ? fullYears(lahir, today()) + 1 : 0, box = $('#pmx'), plaf = num(f.plafon);
     const prog = usia ? progOf(usia, f.sk) : null, years = usia >= 55 && usia <= 82 ? tenorYears(usia, prog) : [];
     const yr = num(f.tenor) / 12 && years.includes(num(f.tenor) / 12) ? num(f.tenor) / 12 : years[years.length - 1];
     const block = msg => { const b = $('#hit'), n = $('#hitn'); b.disabled = !!msg; n.hidden = !msg; n.textContent = msg || ''; };
-    if (!yr || !gp) { block(''); $('#rate').textContent = ''; box.className = 'pmx'; box.innerHTML = '<span>Isi tanggal lahir, gaji full dan tenor untuk melihat plafon maksimal.</span>'; return; }
+    if (!yr || !gp) { block(''); $('#rate').textContent = ''; box.className = 'pmx'; box.innerHTML = `<span>Isi tanggal lahir, ${st === 'pokok' ? 'gaji pokok' : 'gaji full'} dan tenor untuk melihat plafon maksimal.</span>`; return; }
     const c = calc(Object.assign({}, f, { tenor: String(yr * 12), plafon: String(plaf || 1) }));
     $('#rate').textContent = `${PROG[prog]} · bunga efektif ${pct(c.eff, 0)} · rate flat ${pct(c.flat)} per tahun${num(f.tenor) ? '' : ' (tenor maks)'}`;
     const pm = c.plafonMaks, over = plaf > pm + 0.5, w = Math.min(100, plaf / pm * 100);
     box.className = 'pmx' + (over ? ' over' : '');
-    block(over ? `Plafon melebihi maksimal ${rp(pm)}. Turunkan plafon atau ketuk "Pakai maksimal" untuk bisa menghitung.` : '');
+      const overDbr = c.dbr > dbrSimLimit() + 1e-12;
+      block(overDbr ? `DBR ${pct(c.dbr)} melewati batas DBR maksimum (${pct(dbrSimLimit())}). Turunkan plafon atau periksa gaji pokok.` : '');
     box.innerHTML = `<div class="bar" role="img" aria-label="Plafon ${Math.round(w)}% dari maksimal"><i style="width:${w}%"></i></div>
       <div class="top"><span>Plafon maksimal <b>${rp(pm)}</b></span><button type="button" id="pakai">Pakai maksimal</button></div>
-      <span class="st">${plaf ? (over ? `Melebihi plafon maksimal ${rp(plaf - pm)}` : `Terpakai ${Math.round(w)}%`) : 'Belum diisi'} · tenor ${yr * 12} bln</span>`;
+      <span class="st">${plaf ? (over ? `Melebihi plafon maksimal ${rp(plaf - pm)} · tetap bisa dihitung selama DBR ≤ ${pct(dbrSimLimit())}` : `Terpakai ${Math.round(w)}%`) : 'Belum diisi'} · tenor ${yr * 12} bln</span>`;
     $('#pakai').onclick = () => { const v = Math.floor(pm / 100000) * 100000; f.plafon = String(v); if (!num(f.tenor)) f.tenor = String(yr * 12); keep(); draw(); };
   };
   draw();
@@ -498,7 +505,7 @@ function sheet(f) {
       <div><h2 id="dt" style="margin:0;font-size:18px">${ok ? 'Bisa diajukan' : 'Belum bisa diajukan'}</h2><div class="small muted">${ok ? 'Semua syarat terpenuhi' : 'Periksa alasan di bawah'}</div></div></div>
     ${has ? `<div style="background:var(--bg);border-radius:12px;padding:4px 12px">
       <div class="row" style="padding:7px 0;font-size:13px"><span class="k">Program</span><b>${PROG[c.prog]} · usia ${c.usia}</b></div>
-      <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">Angsuran / bulan</span><b style="color:${c.dbr > P.dbr / 100 ? 'var(--bad)' : 'inherit'}">${rp(c.angs)}</b></div>
+      <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">Angsuran / bulan</span><b style="color:${c.dbr > dbrSimLimit() ? 'var(--bad)' : 'inherit'}">${rp(c.angs)}</b></div>
       <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">DBR</span><b>${pct(c.dbr)}</b></div>
       <div class="row" style="padding:7px 0;font-size:13px;border-top:1px solid var(--line)"><span class="k">Take home pay</span><b style="color:${c.thp < 0 ? 'var(--bad)' : 'var(--ok)'}">${rp(c.thp)}</b></div></div>` : ''}
     ${c.reasons.map(x => `<div class="warn">${svg('x', 16, 2.4)}<span>${esc(x)}</span></div>`).join('')}
@@ -535,13 +542,13 @@ routes.hasil = id => {
       <div class="status ok">${svg('check', 20, 2.4)} Bisa diajukan</div>
       <div class="g2"><div><div class="small muted">Angsuran / bulan</div><div style="font-size:21px;font-weight:800;margin-top:2px">${rp(c.angs)}</div><div class="small muted">${c.tenor} bulan</div></div>
         <div><div class="small muted">Take home pay</div><div style="font-size:21px;font-weight:800;margin-top:2px;color:var(--hd)">${rp(c.thp)}</div><div class="small muted">diterima nasabah</div></div></div>
-      <div style="display:flex;flex-direction:column;gap:6px"><div class="row small"><span class="k">DBR (angsuran ÷ gaji pokok)</span><span><b>${pct(c.dbr)}</b> dari batas ${P.dbr}%</span></div>
-        <div style="height:8px;border-radius:4px;background:var(--seg);overflow:hidden"><div style="width:${Math.min(100, c.dbr / (P.dbr / 100) * 100)}%;height:8px;border-radius:4px;background:var(--gold)"></div></div></div>
+      <div style="display:flex;flex-direction:column;gap:6px"><div class="row small"><span class="k">DBR (angsuran ÷ gaji pokok)</span><span><b>${pct(c.dbr)}</b> · batas simulasi ${pct(dbrSimLimit())}</span></div>
+        <div style="height:8px;border-radius:4px;background:var(--seg);overflow:hidden"><div style="width:${Math.min(100, c.dbr / dbrSimLimit() * 100)}%;height:8px;border-radius:4px;background:${c.dbr > dbrSimLimit() ? 'var(--bad)' : 'var(--gold)'}"></div></div></div>
     </section>
     <section class="card" style="gap:0;padding:6px 16px">
-      ${L('<span class="k">Gaji full</span>', '<b>' + rp(c.full) + '</b>', ';border-bottom:1px solid #F0EBE2')}
-      ${L(`<span class="k">Estimasi gaji pokok (${STATUS[c.status].toLowerCase()})</span>`, '<b>' + rp(c.gp) + '</b>', ';border-bottom:1px solid #F0EBE2')}
-      ${L('<span class="k">Sisa gaji (gaji full − angsuran)</span>', '<b>' + rp(c.sisaGaji) + '</b>', ';border-bottom:1px solid #F0EBE2')}
+      ${L(`<span class="k">${c.status === 'pokok' ? 'Gaji pokok' : 'Gaji full'}</span>`, '<b>' + rp(c.full) + '</b>', ';border-bottom:1px solid #F0EBE2')}
+      ${c.status === 'pokok' ? '' : L(`<span class="k">Estimasi gaji pokok (${STATUS[c.status].toLowerCase()})</span>`, '<b>' + rp(c.gp) + '</b>', ';border-bottom:1px solid #F0EBE2')}
+      ${L(`<span class="k">Sisa ${c.status === 'pokok' ? 'gaji pokok' : 'gaji full'} (dikurangi angsuran)</span>`, '<b>' + rp(c.sisaGaji) + '</b>', ';border-bottom:1px solid #F0EBE2')}
       ${L('<span class="k">Bunga efektif / rate flat</span>', `<b>${pct(c.eff, 0)} / ${pct(c.flat)}</b>`, ';border-bottom:1px solid #F0EBE2')}
       ${L('<span class="k">Plafon maksimal</span>', '<b>' + rp(c.plafonMaks) + '</b>')}
     </section>
@@ -575,9 +582,9 @@ routes.cetak = id => {
       ${r('Nama', esc((s.inp.nama || '-').toUpperCase()), 'in b')}
       ${r('Tanggal Lahir', lahir ? dXl(lahir) : '-', 'in')}
       ${r('Usia', c.usia)}
-      ${r('Gaji Full', nf(c.full), 'in')}
+      ${r(c.status === 'pokok' ? 'Gaji Pokok (input)' : 'Gaji Full', nf(c.full), 'in')}
       ${r('Status Tunjangan', STATUS[c.status].toUpperCase(), 'in')}
-      ${r('Manfaat Pensiun (Pokok)', nf(c.gp))}
+      ${c.status === 'pokok' ? '' : r('Manfaat Pensiun (Pokok)', nf(c.gp))}
       ${r('Plafond', nf(c.plafon), 'in')}
       ${r('Tenor (Bulan)', c.tenor, 'in')}
       ${r('Tenor (Tahun)', c.tenor / 12)}
@@ -656,8 +663,8 @@ function drawSheet(pt, s, c, logo) {
   };
   const lahir = pd(s.inp.tglLahir);
   row('Jenis Pinjaman', s.inp.jenis === 'TAKE OVER' ? 'TAKE OVER' : 'NEW', 'inb'); row('Nama', (s.inp.nama || '-').toUpperCase(), 'inb');
-  row('Tanggal Lahir', lahir ? dXl(lahir) : '-', 'in'); row('Usia', c.usia); row('Gaji Full', nf(c.full), 'in'); row('Status Tunjangan', STATUS[c.status].toUpperCase(), 'in');
-  row('Manfaat Pensiun (Pokok)', nf(c.gp)); row('Plafond', nf(c.plafon), 'in'); row('Tenor (Bulan)', c.tenor, 'in'); row('Tenor (Tahun)', c.tenor / 12);
+  row('Tanggal Lahir', lahir ? dXl(lahir) : '-', 'in'); row('Usia', c.usia); row(c.status === 'pokok' ? 'Gaji Pokok (input)' : 'Gaji Full', nf(c.full), 'in'); row('Status Tunjangan', STATUS[c.status].toUpperCase(), 'in');
+  if (c.status !== 'pokok') row('Manfaat Pensiun (Pokok)', nf(c.gp)); row('Plafond', nf(c.plafon), 'in'); row('Tenor (Bulan)', c.tenor, 'in'); row('Tenor (Tahun)', c.tenor / 12);
   row('Angsuran', nf2(c.angs), 'hi'); row('Sisa Gaji', nf(c.sisaGaji), 'b'); row('DBR', pct(c.dbr), 'hi'); row('Plafond Maksimal', nf(c.plafonMaks), 'b');
   y += 8; pt.fill(X0, y, RW, 22, INK); pt.fill(X0, y + 22, RW, 2.5, GOLD); text(X0 + RW / 2, y + 15.5, 'HASIL SIMULASI', 'F2', 12, '#FFFFFF', 'c'); y += 24.5 + 6;
   row('Plafond', nf(c.plafon)); row('Adm', nf(c.adm)); row('Asuransi & Cadangan', nf(c.asuransi)); row('Biaya Tata Laksana', nf(c.tl)); row('SPSW', nf(P.spsw));
@@ -753,7 +760,7 @@ routes.riwayat = () => {
 routes.notif = () => {
   const now = today();
   // Nasabah ditolak + nasabah yang usianya akan pindah program (Regular → Platinum) dalam 60 hari.
-  const rejected = problems().map(s => { const c = calc(s.inp); return { s, c, kind: c.usia && c.usia < 55 ? 'muda' : c.dbr > P.dbr / 100 ? 'dbr' : c.thp < 0 ? 'thp' : 'lain' }; });
+  const rejected = problems().map(s => { const c = calc(s.inp); return { s, c, kind: c.usia && c.usia < 55 ? 'muda' : c.dbr > dbrSimLimit() ? 'dbr' : c.thp < 0 ? 'thp' : 'lain' }; });
   const pindah = mySims().filter(s => s.ok && s.inp.sk !== 'terusan').map(s => { const l = pd(s.inp.tglLahir); if (!l) return null; const d = new Date(l.getFullYear() + 65, l.getMonth(), l.getDate()); const days = (d - now) / 864e5; return days > 0 && days <= 60 ? { s, d } : null; }).filter(Boolean);
   const card = (bg, fg, icon, title, body, extra = '') => `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;gap:12px"><span class="circle" style="width:40px;height:40px;background:${bg};color:${fg}">${svg(icon, 20, 2.2)}</span><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b style="font-size:14px">${title}</b><span class="small muted">${body}</span>${extra}</div></div>`;
   app(`<header class="hdr" style="flex-direction:column;align-items:flex-start;gap:2px;padding:18px 16px 16px"><div style="display:flex;align-items:center;gap:6px;margin-left:-8px"><a class="ibtn" href="#home" aria-label="Kembali">${svg('back', 22, 2.2)}</a><h1>Notifikasi</h1></div><div class="sub" style="font-size:13px;padding-left:2px">Nasabah yang bisa dihubungi lagi</div></header><main>
@@ -785,12 +792,51 @@ routes.profil = () => {
   if ($('#pw')) $('#pw').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.n.value.length < 6) return alertBox('Password baru minimal 6 karakter.'); try { const cu = auth.currentUser; await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email, f.o.value)); await cu.updatePassword(f.n.value); addLog('Pengguna', 'Password diubah', u.nama); f.reset(); alertBox('Password tersimpan.'); } catch (x) { alertBox(/wrong-password|invalid-credential/.test(x.code || '') ? 'Password lama salah.' : 'Gagal: ' + (x.message || x.code)); } };
 };
 
+/* ---------- update aplikasi ---------- */
+const UPD_URL = 'https://github.com/AnandaPutraRamadhan/simulasi_CND_Sampoerna/releases/latest/download/SimulasiCNDxSampoerna.apk';
+const verNum = v => String(v || '0').split('.').slice(0, 3).reduce((a, n, i) => a + (parseInt(n, 10) || 0) * Math.pow(1000, 2 - i), 0);
+const updNew = () => !!(UPD && UPD.ver && verNum(UPD.ver) > verNum(APP_VERSION));
+function updBanner() {
+  if (!updNew()) return '';
+  return `<button class="item" id="updb" onclick="updSheet(false)" style="background:#FFF5DE;border-color:#E8D49B;text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer"><span class="av" style="background:var(--gold);color:#fff;font-size:18px">⬇</span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:14px">Versi ${esc(UPD.ver)} tersedia</b><span class="xs muted">Versi Anda ${APP_VERSION}${UPD.wajib ? ' · wajib update' : ''}</span></span><b class="small" style="color:var(--goldt)">Update ›</b></button>`;
+}
+function updGate() {
+  const lock = updNew() && UPD.wajib && ME && ME.role !== 'admin';
+  const cur = document.querySelector('.sheet.upd-lock');
+  if (lock && !cur) updSheet(true); else if (!lock && cur) cur.remove();
+}
+function updSheet(force) {
+  if (!UPD) return;
+  document.querySelectorAll('.sheet.upd').forEach(x => x.remove());
+  const el = document.createElement('div'); el.className = 'sheet upd' + (force ? ' upd-lock' : '');
+  el.innerHTML = `<div role="dialog" aria-modal="true"><h2 style="margin:0;font-size:18px">${force ? 'Wajib update ke versi ' + esc(UPD.ver) : 'Update aplikasi tersedia'}</h2><div class="small muted">Versi Anda ${APP_VERSION} · Terbaru ${esc(UPD.ver)}</div>${UPD.note ? `<div class="sec">YANG BARU</div><div class="small" style="white-space:pre-line">${esc(UPD.note)}</div>` : ''}<div class="note">APK akan dipasang di atas aplikasi lama. Data dan akun tetap tersimpan. Jika diminta, izinkan pemasangan aplikasi dari sumber ini.</div><div id="updp" class="small b" role="status" style="text-align:center;min-height:18px;color:var(--goldt)"></div><button class="btn" id="updgo">Unduh &amp; pasang</button>${force ? '' : '<button class="btn ghost sm" id="updl">Nanti saja</button>'}</div>`;
+  document.body.appendChild(el);
+  if (!force) { $('#updl').onclick = () => el.remove(); el.addEventListener('click', e => { if (e.target === el) el.remove(); }); }
+  $('#updgo').onclick = () => {
+    if (!(window.Android && Android.downloadUpdate)) { location.href = UPD_URL; return; }
+    if (Android.canInstall && !Android.canInstall()) { $('#updp').textContent = 'Izinkan pemasangan dari sumber ini, lalu kembali dan tekan unduh lagi.'; Android.openInstallSettings(); return; }
+    $('#updgo').disabled = true; $('#updp').textContent = 'Mengunduh… 0%'; Android.downloadUpdate(UPD_URL);
+  };
+}
+window.onUpd = p => {
+  const el = $('#updp'), b = $('#updgo'); if (!el) return;
+  if (typeof p === 'number') el.textContent = p >= 0 ? 'Mengunduh… ' + p + '%' : 'Mengunduh…';
+  else if (p === 'install') { el.textContent = 'APK selesai diunduh. Lanjutkan pemasangan pada layar Android.'; if (b) { b.disabled = false; b.textContent = 'Unduh ulang'; } }
+  else if (String(p).startsWith('error:')) { el.textContent = 'Unduhan gagal: ' + String(p).slice(6) + '. Periksa koneksi lalu coba lagi.'; if (b) b.disabled = false; }
+};
+routes['a-upd'] = () => {
+  const u = UPD || {};
+  app(hdr('Update aplikasi', 'Umumkan versi baru ke semua pengguna', 'admin', '', 'dark') + `<main><section class="card"><div class="row"><span class="k">Versi aplikasi ini</span><b>${APP_VERSION}</b></div><div class="hr"></div><div class="row"><span class="k">Terakhir diumumkan</span><b>${esc(u.ver || 'Belum ada')}</b></div>${u.t ? `<span class="xs muted">${new Date(u.t).toLocaleString('id-ID')} · ${esc(u.byNama || 'Admin')}</span>` : ''}</section><section class="card"><h2>UMUMKAN VERSI BARU</h2><label class="f">Versi terbaru<input id="uv" inputmode="decimal" placeholder="1.2.6" value="${esc(u.ver && verNum(u.ver) >= verNum(APP_VERSION) ? u.ver : APP_VERSION)}"></label><label class="f">Catatan update<textarea id="un" rows="4" placeholder="Tuliskan perubahan untuk pengguna">${esc(u.note || '')}</textarea></label><label class="row" style="align-items:center"><span><b class="small">Wajib update</b><br><span class="xs muted">Staff harus memperbarui untuk melanjutkan.</span></span><input id="uw" type="checkbox" ${u.wajib ? 'checked' : ''}></label><div class="note">Pastikan APK versi ini sudah terbit di GitHub Actions sebelum diumumkan.</div><span class="xs muted" id="um" role="status"></span><button class="btn" id="uok">Umumkan ke semua pengguna</button></section></main>`);
+  $('#uok').onclick = async () => { const ver = $('#uv').value.trim(); if (!/^\d+\.\d+\.\d+$/.test(ver)) return $('#um').textContent = 'Format versi harus angka.angka.angka.'; if (verNum(ver) < verNum(APP_VERSION)) return $('#um').textContent = 'Versi tidak boleh lebih rendah dari aplikasi ini.'; const d = { ver, note: $('#un').value.trim(), wajib: $('#uw').checked, t: Date.now(), by: ME.uid, byNama: ME.nama }; try { await db.collection('config').doc('update').set(d); UPD = d; addLog('Aplikasi', 'Update aplikasi diumumkan', ver + (d.wajib ? ' (wajib)' : '')); alertBox('Update ' + ver + ' diumumkan.'); render(true); } catch (x) { $('#um').textContent = 'Gagal: ' + errText(x); } };
+};
+
 /* ---------- admin ---------- */
 routes.admin = () => {
   const now = today(), bln = SIMS.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
   const items = [['a-param', 'Parameter produk', 'Biaya, DBR, tunjangan', 'sliders', '#FBE4E2', 'var(--hd)'], ['a-user', 'Pengguna', 'Tambah, nonaktifkan, password', 'users', '#F8EDCF', 'var(--goldt)'],
     ['a-sim', 'Data simulasi', 'Semua staff', 'table', '#F3EEE5', '#3B3833'], ['a-lap', 'Laporan', 'Per staff & bulan', 'chart', '#E3F2E7', 'var(--ok)'],
-    ['a-tpl', 'Template cetak', 'Judul & catatan kaki', 'doc', '#F3EEE5', '#3B3833'], ['a-log', 'Log aktivitas', 'Login & perubahan', 'list', '#F3EEE5', '#3B3833']];
+    ['a-tpl', 'Template cetak', 'Judul & catatan kaki', 'doc', '#F3EEE5', '#3B3833'], ['a-log', 'Log aktivitas', 'Login & perubahan', 'list', '#F3EEE5', '#3B3833'],
+    ['a-upd', 'Update aplikasi', 'Umumkan versi baru', 'bell', '#FBE4E2', 'var(--hd)']];
   app(hdr('Menu admin', 'Kelola produk, pengguna, dan data', 'home', '', 'dark') + `<main>
       <section class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div><div style="font-size:22px;font-weight:800">${USERS.length ? USERS.filter(u => u.aktif && !u.movedTo).length : '…'}</div><div class="small muted">Staff aktif</div></div><div><div style="font-size:22px;font-weight:800">${bln.length}</div><div class="small muted">Simulasi ${BLN[now.getMonth()]}</div></div><div><div style="font-size:22px;font-weight:800;color:var(--ok)">${bln.length ? Math.round(bln.filter(s => s.ok).length / bln.length * 100) : 0}%</div><div class="small muted">Bisa diajukan</div></div></section>
       <nav class="menu" aria-label="Menu admin">${items.map(([h, t, s, i, bg, fg]) => `<a href="#${h}"><span class="mi" style="background:${bg};color:${fg}">${svg(i, 22)}</span><b style="font-size:15px">${t}</b><span class="small muted">${s}</span></a>`).join('')}</nav>
@@ -904,7 +950,7 @@ routes['a-sim'] = () => {
   app(hdr('Data simulasi', SIMS.length + ' simulasi', 'admin', `<button class="ibtn soft" id="ex" aria-label="Ekspor CSV">${svg('table')}</button>`, 'dark') + `<main><div class="chips" id="ac">${[['all', 'Semua'], ['ok', 'Bisa'], ['bad', 'Ditolak']].map(([k, l]) => `<button class="chip" data-k="${k}">${l}</button>`).join('')}</div><div id="al" style="display:flex;flex-direction:column;gap:8px"></div></main>`);
   document.querySelectorAll('#ac .chip').forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
   $('#ex').onclick = () => {
-    const head = ['Tanggal', 'Staff', 'Nama', 'Jenis Pinjaman', 'Jenis SK', 'Program', 'Usia', 'Gaji Full', 'Status Tunjangan', 'Gaji Pokok', 'Plafon', 'Tenor', 'Angsuran', 'DBR', 'Terima Bersih', 'Take Home Pay', 'Status'];
+    const head = ['Tanggal', 'Staff', 'Nama', 'Jenis Pinjaman', 'Jenis SK', 'Program', 'Usia', 'Gaji (input)', 'Status Tunjangan', 'Gaji Pokok', 'Plafon', 'Tenor', 'Angsuran', 'DBR', 'Terima Bersih', 'Take Home Pay', 'Status'];
     const rows = SIMS.map(s => { const c = calc(s.inp, pd(s.inp.tglAju)); return [dShort(new Date(s.t)), userName(s.by) || s.byNama || '', s.inp.nama, s.inp.jenis, s.inp.sk === 'terusan' ? 'SK Terusan' : 'Pensiun Sendiri', c.prog ? PROG[c.prog] : '', c.usia || '', num(s.inp.gaji), c.status ? STATUS[c.status] : '', c.gp || '', num(s.inp.plafon), num(s.inp.tenor), Math.round(c.angs || 0), c.dbr ? pct(c.dbr) : '', Math.round(c.terima || 0), Math.round(c.thp || 0), s.ok ? 'Bisa' : 'Ditolak']; });
     const csv = [head, ...rows].map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\n');
     if (window.Android && Android.saveText) Android.saveText('data-simulasi-cnd-sampoerna.csv', csv);

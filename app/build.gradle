@@ -10,11 +10,28 @@ android {
         applicationId "id.cnd.sampoerna"
         minSdk 24
         targetSdk 34
-        versionCode 9
-        versionName "1.2.3"
+        versionCode 12
+        versionName "1.2.6"
+    }
+
+    // Pakai kunci tetap dari GitHub Secrets untuk memastikan APK rilis dapat
+    // dipasang sebagai pembaruan di atas versi yang sudah terpasang.
+    signingConfigs {
+        fixed {
+            def ks = System.getenv("CND_KEYSTORE")
+            if (ks != null && new File(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv("CND_KEYSTORE_PASS")
+                keyAlias System.getenv("CND_KEY_ALIAS") ?: "cnd"
+                keyPassword System.getenv("CND_KEYSTORE_PASS")
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            if (System.getenv("CND_KEYSTORE") != null && new File(System.getenv("CND_KEYSTORE")).exists()) signingConfig signingConfigs.fixed
+        }
         release {
             minifyEnabled false
             // Untuk rilis Play Store: tambahkan signingConfig dengan keystore Anda sendiri.
