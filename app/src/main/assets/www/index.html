@@ -150,7 +150,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -432,28 +432,42 @@ routes.login = () => {
 };
 
 routes.home = () => {
-  const u = me(), list = mySims(), now = today(), h = new Date().getHours();
+  const u = me(), list = mySims(), now = today();
   const thisMonth = list.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); });
   const okN = thisMonth.filter(s => s.ok).length, pc = problems().length;
-  const salam = h < 11 ? 'Selamat pagi,' : h < 15 ? 'Selamat siang,' : h < 18 ? 'Selamat sore,' : 'Selamat malam,';
-  app(`<header style="background:var(--hd);color:#fff;padding:22px 20px 72px;border-bottom:4px solid var(--gold);display:flex;align-items:center;gap:12px">
-      ${u.foto ? `<a href="#profil" aria-label="Profil" style="text-decoration:none;display:flex">${avatar(u, 46, 'border:2px solid var(--gold);background:#fff')}</a>` : logoCnd(44, 32, 25)}
-      <div style="flex:1;min-width:0"><div style="font-size:13px;color:#F6E3B0">${salam}</div><h1 style="margin:0;font-size:19px;font-weight:800">${esc(u.nama)}</h1></div>
-      <a class="ibtn soft" href="#notif" style="border-radius:22px" aria-label="Notifikasi, ${pc} perlu ditindaklanjuti">${svg('bell', 22)}${pc ? `<span class="badge" aria-hidden="true">${pc}</span>` : ''}</a>
-    </header>
-    <main style="margin-top:-56px">
-      <section class="card" style="border:0;box-shadow:0 10px 28px rgba(80,20,10,.10);gap:10px"><div class="small b muted">Simulasi ${BLNL[now.getMonth()]} ${now.getFullYear()}</div>
-        <div class="g3"><div><div style="font-size:26px;font-weight:800">${thisMonth.length}</div><div class="small muted">Total</div></div>
-        <div style="border-left:1px solid var(--line);padding-left:12px"><div style="font-size:26px;font-weight:800;color:var(--ok)">${okN}</div><div class="small muted">Bisa diajukan</div></div>
-        <a href="#notif" style="border-left:1px solid var(--line);padding-left:12px;text-decoration:none;color:inherit"><div style="font-size:26px;font-weight:800;color:var(--bad)">${thisMonth.length - okN}</div><div class="small muted">Ditolak</div></a></div></section>
-      ${updBanner()}<a href="#input" class="btn" style="height:60px;font-size:16px">${svg('plus', 22, 2.2)} Simulasi baru</a>
-      <div class="g2">
-        <div class="kpi"><span class="tag t-reg" style="align-self:flex-start">REGULAR</span><span class="small" style="margin-top:6px">Usia 55–65</span><b style="font-size:18px">12% eff</b><span class="s">Tenor s.d. 20 tahun</span></div>
-        <div class="kpi"><span class="tag t-plat" style="align-self:flex-start">PLATINUM</span><span class="small" style="margin-top:6px">Usia 66 ke atas</span><b style="font-size:18px">13–22% eff</b><span class="s">Tenor s.d. 15 tahun</span></div>
+  const inMonth = t => { const d = new Date(t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); };
+  // Nasabah akad bulan ini: tanggal pertama masuk tahap Akad (atau lebih) jatuh di bulan berjalan.
+  const akadT = n => { const ts = (n.riwayat || []).filter(r => r.k === 'tahap' && r.tahap >= 5).map(r => r.t); return ts.length ? Math.min(...ts) : 0; };
+  const akad = NAS.filter(n => n.status !== 'ditolak' && n.status !== 'batal' && n.tahap >= 5 && inMonth(akadT(n) || n.tu || 0));
+  const akadRp = akad.reduce((a, n) => a + num(n.plafon), 0);
+  const nasN = NAS.filter(n => nasAktif(n) && n.tahap < 6).length, rejN = NAS.filter(n => n.status === 'ditolak').length, stuckN = NAS.filter(nasStuck).length;
+  app(`<header style="background:var(--hd);color:#fff;padding:14px 16px 56px;border-bottom:4px solid var(--gold);display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="display:flex;flex-direction:column;gap:1px"><b style="font-size:15px;letter-spacing:.2px">Simulasi CND <span style="color:#F2C14E">x</span> Sampoerna</b><span class="xs" style="color:#F6E3B0">Kredit pensiun Bank Sampoerna</span></div>
+        <a class="ibtn soft" href="#notif" aria-label="Notifikasi, ${pc} perlu ditindaklanjuti">${svg('bell')}${pc ? `<span class="badge" aria-hidden="true">${pc}</span>` : ''}</a>
       </div>
-      <div class="kpi" style="flex-direction:row;align-items:center;gap:12px"><span class="tag t-ter">SK TERUSAN</span><span class="small">Hitungan Platinum · maks ${P.tenorTerusan / 12} tahun · lajang</span></div>
-      <div class="row" style="align-items:baseline;margin-top:4px"><b style="font-size:16px">Simulasi terakhir</b><a href="#riwayat" class="small b" style="text-decoration:none">Lihat semua</a></div>
-      <section style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px">${list.length ? list.slice(0, 3).map((s, i) => simRow(s, i)).join('') : '<div class="empty">Belum ada simulasi. Mulai dengan Simulasi baru.</div>'}</section>
+      <div style="display:flex;align-items:center;gap:12px"><a href="#profil" aria-label="Profil" style="text-decoration:none;display:flex">${avatar(u, 46, 'border:2px solid var(--gold);background:rgba(255,255,255,.15);color:#fff')}</a><div><div style="font-size:20px;font-weight:800">Halo, ${esc(String(u.nama || '').split(' ')[0])}</div><div class="small" style="color:#F6E3B0">${u.role === 'admin' ? 'Admin' : 'Marketing'}</div></div></div>
+    </header>
+    <main style="margin-top:-40px">
+      ${updBanner()}
+      <a href="#input" class="item" style="background:var(--hd);border-color:var(--hd);color:#fff;box-shadow:0 6px 18px rgba(80,20,10,.25);padding:16px">
+        <span class="av" style="background:rgba(255,255,255,.18);color:#fff;width:48px;height:48px">${svg('calc', 24)}</span>
+        <span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:16px">Simulasi Baru</b><span class="small" style="color:#F6E3B0">Hitung angsuran, blokir &amp; terima bersih</span></span>${svg('fwd', 20)}
+      </a>
+      <section class="card" style="padding:4px 14px;gap:0">
+        <a href="#nas" class="item" style="padding:12px 0;border:0;border-radius:0;background:transparent"><span class="av" style="background:#FBE4E2;color:var(--hd);position:relative">${svg('route', 20)}${rejN || stuckN ? '<i style="position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:var(--bad);border:2px solid #fff" aria-label="ada yang perlu perhatian"></i>' : ''}</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px"><b style="font-size:15px">Perjalanan Nasabah</b><span class="small muted">${nasN || rejN ? nasN + ' nasabah berjalan' + (rejN ? ' · ' + rejN + ' ditolak' : '') : 'Berkas, proses bank, sampai cair'}</span></span>
+          ${stuckN ? `<span class="tag t-bad">${stuckN} MACET</span>` : ''}</a>
+      </section>
+      <section class="card" style="gap:8px"><div class="small b">Pencapaian ${BLNL[now.getMonth()]} · nasabah akad</div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><span><b style="font-size:30px">${akad.length}</b> <span class="muted">nasabah</span></span><b>${akadRp ? 'Rp ' + jt(akadRp) : 'Rp 0'}</b></div></section>
+      <section class="card" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:14px 10px">
+        <div style="display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center"><span class="xs muted">Simulasi bulan ini</span><b style="font-size:20px">${thisMonth.length}</b></div>
+        <div style="display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center;border-left:1px solid var(--line);border-right:1px solid var(--line)"><span class="xs muted">Bisa diproses</span><b style="font-size:20px;color:var(--ok)">${okN}</b></div>
+        <div style="display:flex;flex-direction:column;gap:3px;align-items:center;text-align:center"><span class="xs muted">Plafon bulan ini</span><b style="font-size:20px">${(() => { const p = thisMonth.reduce((a, s) => a + num(s.inp.plafon), 0); return p ? 'Rp ' + jt(p) : 'Rp 0'; })()}</b></div>
+      </section>
+      <section class="card" style="gap:4px"><div class="row" style="padding-bottom:4px"><b>Simulasi terakhir</b><a href="#riwayat" class="small b" style="text-decoration:none">Lihat semua</a></div>
+        ${list.length ? list.slice(0, 3).map((s, i) => simRow(s, i)).join('') : '<div class="empty">Belum ada simulasi. Mulai dengan Simulasi Baru.</div>'}</section>
     </main>${nav('home')}`);
 };
 function simRow(s, i) {
