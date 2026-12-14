@@ -150,7 +150,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -245,6 +245,9 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const dShort = d => String(d.getDate()).padStart(2, '0') + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear();
 const dLong = d => String(d.getDate()).padStart(2, '0') + ' ' + BLNL[d.getMonth()] + ' ' + d.getFullYear();
 const dXl = d => String(d.getDate()).padStart(2, '0') + '-' + BLN[d.getMonth()] + '-' + d.getFullYear();
+const avatar = (u, size = 40, extra = '') => u && u.foto
+  ? `<img class="avimg" src="${u.foto}" alt="Foto ${esc(u.nama || '')}" style="width:${size}px;height:${size}px;${extra}">`
+  : `<span class="av" style="width:${size}px;height:${size}px;${extra}">${esc(ini(u ? u.nama : '?'))}</span>`;
 const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 // Sama dengan DATEDIF(lahir; tanggal; "y") di Excel
@@ -434,7 +437,7 @@ routes.home = () => {
   const okN = thisMonth.filter(s => s.ok).length, pc = problems().length;
   const salam = h < 11 ? 'Selamat pagi,' : h < 15 ? 'Selamat siang,' : h < 18 ? 'Selamat sore,' : 'Selamat malam,';
   app(`<header style="background:var(--hd);color:#fff;padding:22px 20px 72px;border-bottom:4px solid var(--gold);display:flex;align-items:center;gap:12px">
-      ${logoCnd(44, 32, 25)}
+      ${u.foto ? `<a href="#profil" aria-label="Profil" style="text-decoration:none;display:flex">${avatar(u, 46, 'border:2px solid var(--gold);background:#fff')}</a>` : logoCnd(44, 32, 25)}
       <div style="flex:1;min-width:0"><div style="font-size:13px;color:#F6E3B0">${salam}</div><h1 style="margin:0;font-size:19px;font-weight:800">${esc(u.nama)}</h1></div>
       <a class="ibtn soft" href="#notif" style="border-radius:22px" aria-label="Notifikasi, ${pc} perlu ditindaklanjuti">${svg('bell', 22)}${pc ? `<span class="badge" aria-hidden="true">${pc}</span>` : ''}</a>
     </header>
@@ -970,7 +973,7 @@ routes['a-user'] = () => {
 function drawUsers() {
   const el = $('#ul'); if (!el) return;
   const list = USERS.filter(u => !u.movedTo);
-  el.innerHTML = list.length ? list.sort((a, b) => (a.nama || '').localeCompare(b.nama || '')).map(u => `<div class="item"><span class="av">${esc(ini(u.nama))}</span><span style="flex:1;min-width:0"><b style="font-size:14px">${esc(u.nama)}</b><div class="xs muted">${u.role === 'admin' ? 'Admin' : 'Marketing'} · @${esc(u.username)} · ${SIMS.filter(s => s.by === u.uid).length} simulasi</div></span>
+  el.innerHTML = list.length ? list.sort((a, b) => (a.nama || '').localeCompare(b.nama || '')).map(u => `<div class="item">${avatar(u, 40)}<span style="flex:1;min-width:0"><b style="font-size:14px">${esc(u.nama)}</b><div class="xs muted">${u.role === 'admin' ? 'Admin' : 'Marketing'} · @${esc(u.username)} · ${SIMS.filter(s => s.by === u.uid).length} simulasi</div></span>
     ${u.uid === ME.uid ? '<span class="tag t-ok">ANDA</span>' : `<span style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">${u.role === 'staff' ? `<button class="chip" data-pw="${esc(u.uid)}">Ubah password</button>` : ''}<button class="chip ${u.aktif ? '' : 'on'}" data-uid="${esc(u.uid)}">${u.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button></span>`}</div>`).join('') : '<div class="empty">Memuat pengguna…</div>';
   document.querySelectorAll('[data-pw]').forEach(b => b.onclick = () => resetPassword(USERS.find(x => x.uid === b.dataset.pw)));
   document.querySelectorAll('[data-uid]').forEach(b => b.onclick = () => { const u = USERS.find(x => x.uid === b.dataset.uid); db.collection('users').doc(u.uid).update({ aktif: !u.aktif }).then(() => addLog('Pengguna', 'Pengguna ' + (!u.aktif ? 'diaktifkan' : 'dinonaktifkan'), u.nama)).catch(x => alertBox(x.message)); });
