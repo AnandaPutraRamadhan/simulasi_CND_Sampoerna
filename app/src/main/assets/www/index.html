@@ -77,7 +77,7 @@ label.f input:focus,label.f textarea:focus,.dmy input:focus{outline:2px solid va
 .sheet{position:fixed;inset:0;background:rgba(28,27,26,.55);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet>div{background:#fff;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 18px 24px;display:flex;flex-direction:column;gap:12px;max-height:92vh;overflow:auto}
 .circle{width:48px;height:48px;border-radius:999px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));z-index:5}
+.nav{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:5}
 .nav a{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:#6E6962;text-decoration:none}
 .nav a.on{color:var(--hd);font-weight:700}
 .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -99,6 +99,40 @@ label.f input:focus,label.f textarea:focus,.dmy input:focus{outline:2px solid va
 .paper .pr.in{background:var(--cream)}.paper .pr.hi{background:var(--hd);color:#fff;font-weight:700}.paper .pr.b{font-weight:700}
 .paper .band{background:var(--ink);color:#fff;text-align:center;font-size:13px;font-weight:800;letter-spacing:1px;padding:5px;margin:6px 0 4px;border-bottom:2px solid var(--gold)}
 @media print{body,html{background:#fff}#app>*:not(.printzone){display:none!important}.printzone{display:block!important;padding:0;background:#fff!important}.paper{box-shadow:none}.pr.in,.pr.hi,.ph,.band{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+
+.cropper{position:fixed;inset:0;z-index:60;background:#1C1B1A;color:#fff;display:flex;flex-direction:column;gap:16px;padding-bottom:20px;animation:scrimIn .2s ease-out backwards}
+.cr-top{display:flex;align-items:center;justify-content:space-between;padding:12px 8px;font-size:16px}
+.cr-tx{background:none;border:0;color:#E6DFD0;font:inherit;font-size:15px;padding:10px 12px;min-height:44px}.cr-tx.b{color:#F2C14E;font-weight:700}
+.cr-stage{position:relative;width:min(calc(100vw - 32px),420px);aspect-ratio:1;align-self:center;overflow:hidden;touch-action:none;background:#000;border-radius:4px;cursor:grab}
+.cr-stage img{position:absolute;left:0;top:0;max-width:none;user-select:none;-webkit-user-drag:none;transform-origin:0 0}
+.cr-ring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 9999px rgba(28,27,26,.62);border:2px solid rgba(255,255,255,.9);pointer-events:none}
+.cr-hint{margin:0 24px;text-align:center;font-size:13px;color:#CFC6B4}
+.cr-zoom{display:flex;align-items:center;gap:12px;width:calc(100% - 64px);max-width:380px;align-self:center;color:#E6DFD0}
+.cr-zoom input{flex:1;accent-color:#C9A13B;height:32px}
+.pfoto{position:relative;cursor:pointer;display:block;border-radius:999px}
+.pcam{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:999px;background:var(--hd);color:#fff;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center}
+.avimg{border-radius:999px;object-fit:cover;flex:none;background:var(--seg);display:block}
+@keyframes pgIn{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@keyframes pgBack{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes scrimIn{from{background:rgba(28,27,26,0)}}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#app.enter main,#app.enter .foot{animation:pgIn .26s cubic-bezier(.2,.7,.2,1) backwards}
+#app.enter.back main,#app.enter.back .foot{animation-name:pgBack}
+#app.enter main .item,#app.enter main .kpi,#app.enter main>.card,#app.enter main>section{animation:fadeUp .32s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--i,0) * 40ms + 60ms)}
+.sheet{animation:scrimIn .22s ease-out backwards}
+.sheet>div{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1) backwards}
+.sheet .circle{animation:pop .45s cubic-bezier(.3,1.3,.5,1) .08s backwards}
+.toast{animation:toastIn .25s ease-out backwards}
+.btn,.item,.chip,.ibtn,.nav a,.seg button{transition:transform .12s ease,box-shadow .12s ease,background-color .15s ease}
+.btn:active,.chip:active,.ibtn:active,.seg button:active{transform:scale(.96)}
+a.item:active,button.item:active{transform:scale(.98)}
+.nav a:active{transform:scale(.92)}
+.tenors button,.tenors button:active{transition:none}
+.pmx .bar i{transition:width .5s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -116,7 +150,7 @@ const FB_CONFIG = {
 };
 const EMAIL_DOMAIN = 'simulasi-cnd-sampoerna.firebaseapp.com';
 const APP_NAME = 'Simulasi CND x Sampoerna';
-const APP_VERSION = '1.2.6';
+const APP_VERSION = '1.3.0';
 // Bila admin pernah mengganti password staff, akun login staff itu pindah ke email baru; logins/{username} menyimpan email aktifnya.
 async function loginEmail(uname) {
   if (uname.includes('@')) return toEmail(uname);
@@ -135,7 +169,7 @@ const DEF_PARAMS = { dbr: 95, admReg: 6, admPlat: 7, admTer: 7, tataLaksana: 750
 const DEF_TPL = { judul: 'SIMULASI', fronting: 'Fronting - CND', showFoot: true, foot: 'Simulasi ini bukan persetujuan kredit. Angka dapat berubah sesuai tanggal pengajuan.' };
 let P = Object.assign({}, DEF_PARAMS), T = Object.assign({}, DEF_TPL);
 let ME = null, USERS = [], SIMS = [], LOG = [], SETUP_DONE = null, UPD = null;
-let READY = { auth: false, sims: false };
+let READY = { auth: false, sims: false, nas: false };
 let DRAFT = local.get('draft', null);
 const save = () => local.set('draft', DRAFT);
 const me = () => ME;
@@ -147,7 +181,7 @@ function initFirebase() {
   try { db.enablePersistence({ synchronizeTabs: false }).catch(() => {}); } catch (e) {}
   db.collection('config').doc('setup').onSnapshot(d => { SETUP_DONE = d.exists; if (!ME) render(true); }, () => { SETUP_DONE = true; });
   auth.onAuthStateChanged(u => {
-    stopListeners(); ME = null; USERS = []; SIMS = []; LOG = []; READY.sims = false;
+    stopListeners(); ME = null; USERS = []; SIMS = []; LOG = []; NAS = []; NAS_ERR = ''; READY.sims = false; READY.nas = false;
     if (!u) { READY.auth = true; return render(); }
     watchUser(u);
   });
@@ -179,12 +213,15 @@ function startListeners() {
   const q = isAdmin ? db.collection('sims').orderBy('t', 'desc').limit(1000) : db.collection('sims').where('by', '==', ME.uid);
   unsub.push(q.onSnapshot(snap => { SIMS = snap.docs.map(d => Object.assign({ id: d.id }, d.data())).sort((a, b) => b.t - a.t); READY.sims = true; refresh(); },
     err => { READY.sims = true; alertBox(errText(err)); refresh(); }));
+  const nq = isAdmin ? db.collection('nasabah').orderBy('t', 'desc').limit(500) : db.collection('nasabah').where('mkt', '==', ME.uid);
+  unsub.push(nq.onSnapshot(snap => { NAS = snap.docs.map(d => Object.assign({ id: d.id }, d.data())); NAS_ERR = ''; READY.nas = true; refresh(); },
+    err => { NAS_ERR = 'Data perjalanan belum bisa dimuat. ' + errText(err); READY.nas = true; refresh(); }));
   if (isAdmin) {
     unsub.push(db.collection('users').onSnapshot(snap => { USERS = snap.docs.map(d => Object.assign({ uid: d.id }, d.data())); refresh(); }, () => {}));
     unsub.push(db.collection('logs').orderBy('t', 'desc').limit(300).onSnapshot(snap => { LOG = snap.docs.map(d => d.data()); refresh(); }, () => {}));
   }
 }
-const LIVE = ['home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'a-upd', 'hasil', 'cetak'];
+const LIVE = ['nas', 'home', 'riwayat', 'notif', 'admin', 'a-sim', 'a-lap', 'a-log', 'a-user', 'a-upd', 'hasil', 'cetak'];
 function refresh() { const r = location.hash.replace(/^#\/?/, '').split('/')[0] || 'home'; if (ME && LIVE.includes(r) && !document.querySelector('.sheet')) render(true); }
 const userName = uid => { const u = USERS.find(x => x.uid === uid); return u ? u.nama : null; };
 let LOGIN_MSG = '', PENDING_LOGIN_LOG = false, SETTING_UP = false;
@@ -222,7 +259,10 @@ const ic = {
   sliders: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>', users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 11h6M20 8v6"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', plus: '<path d="M12 5v14M5 12h14"/>', table: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
   doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>', list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
-  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>'
+  shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',
+  minus: '<path d="M5 12h14"/>', lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  route: '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>'
 };
 const svg = (k, s = 20, w = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
 
@@ -299,12 +339,32 @@ function render(keepScroll) {
   const y = window.scrollY;
   fn(arg);
   window.scrollTo(0, keepScroll === true ? y : 0);
+  if (keepScroll !== true) animateEnter(location.hash);
 }
 window.addEventListener('hashchange', () => render());
+/* Animasi saat pindah layar: arah mundur bila kembali ke layar sebelumnya. */
+let BACK_NAV = false;
+const NAV_STACK = [];
+function animateEnter(h) {
+  let back = BACK_NAV; BACK_NAV = false;
+  if (NAV_STACK.length > 1 && NAV_STACK[NAV_STACK.length - 2] === h) { NAV_STACK.pop(); back = true; }
+  else if (NAV_STACK[NAV_STACK.length - 1] !== h) { NAV_STACK.push(h); if (NAV_STACK.length > 30) NAV_STACK.shift(); }
+  const a = $('#app'); if (!a) return;
+  a.classList.remove('enter', 'back'); void a.offsetWidth; a.classList.add('enter'); if (back) a.classList.add('back');
+  clearTimeout(animateEnter.t); animateEnter.t = setTimeout(() => a.classList.remove('enter', 'back'), 900);
+  a.querySelectorAll('main .item, main .kpi, main > .card, main > section').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 10)));
+}
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('header a.ibtn[aria-label="Kembali"]')) BACK_NAV = true; });
+// Tombol back HP: tutup layar potong foto / lembar yang terbuka lebih dulu.
+window.appBack = () => {
+  if (document.querySelector('.cropper') && CROP_CLOSE) { CROP_CLOSE(); CROP_CLOSE = null; return 'ok'; }
+  const sh = document.querySelectorAll('.sheet'); if (sh.length) { sh[sh.length - 1].remove(); return 'ok'; }
+  return 'none';
+};
 const app = html => { $('#app').innerHTML = html; };
 const hdr = (title, sub, back, right = '', cls = '') => `<header class="hdr ${cls}">${back ? `<a class="ibtn" href="#${back}" aria-label="Kembali">${svg('back', 22, 2.2)}</a>` : ''}<div class="grow"><h1>${esc(title)}</h1>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}</div>${right}</header>`;
 function nav(on) {
-  const it = [['home', 'Beranda', 'home'], ['input', 'Simulasi', 'calc'], ['riwayat', 'Riwayat', 'clock'], ['profil', 'Profil', 'user']];
+  const it = [['home', 'Beranda', 'home'], ['input', 'Simulasi', 'calc'], ['nas', 'Perjalanan', 'route'], ['riwayat', 'Riwayat', 'clock'], ['profil', 'Profil', 'user']];
   return `<nav class="nav" aria-label="Navigasi utama">${it.map(([h, l, i]) => `<a href="#${h}" class="${on === h ? 'on' : ''}">${svg(i, 22)}${l}</a>`).join('')}</nav>`;
 }
 const mySims = () => SIMS;
@@ -391,7 +451,6 @@ routes.home = () => {
       <div class="kpi" style="flex-direction:row;align-items:center;gap:12px"><span class="tag t-ter">SK TERUSAN</span><span class="small">Hitungan Platinum · maks ${P.tenorTerusan / 12} tahun · lajang</span></div>
       <div class="row" style="align-items:baseline;margin-top:4px"><b style="font-size:16px">Simulasi terakhir</b><a href="#riwayat" class="small b" style="text-decoration:none">Lihat semua</a></div>
       <section style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px">${list.length ? list.slice(0, 3).map((s, i) => simRow(s, i)).join('') : '<div class="empty">Belum ada simulasi. Mulai dengan Simulasi baru.</div>'}</section>
-      ${u.role === 'admin' ? '<a class="btn out" href="#admin">Buka Panel Admin</a>' : ''}
     </main>${nav('home')}`);
 };
 function simRow(s, i) {
@@ -776,8 +835,12 @@ routes.notif = () => {
 routes.profil = () => {
   const u = me(), list = mySims(), now = today();
   const bln = list.filter(s => { const d = new Date(s.t); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear(); }).length;
-  app(`<header style="background:var(--hd);color:#fff;padding:28px 16px 64px;border-bottom:4px solid var(--gold);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
-      <span style="width:84px;height:84px;border-radius:42px;background:#fff;border:3px solid var(--gold);color:var(--hd);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">${esc(ini(u.nama))}</span>
+  app(`<header style="background:var(--hd);color:#fff;padding:16px 16px 64px;border-bottom:4px solid var(--gold);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+      <div style="margin:0;font-size:16px;font-weight:700;align-self:flex-start">Profil</div>
+      <label class="pfoto" aria-label="${u.foto ? 'Ganti atau hapus foto profil' : 'Tambah foto profil'}">
+        ${u.foto ? `<img src="${u.foto}" alt="Foto profil ${esc(u.nama)}" style="width:84px;height:84px;border-radius:999px;object-fit:cover;border:3px solid var(--gold);display:block;background:#fff">` : `<span style="width:84px;height:84px;border-radius:42px;background:#fff;border:3px solid var(--gold);color:var(--hd);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800">${esc(ini(u.nama))}</span>`}
+        <span class="pcam" aria-hidden="true">${svg('edit', 15, 2.4)}</span><input type="file" accept="image/*" id="pfile" hidden></label>
+      <span id="pfmsg" class="xs" style="color:#F6E3B0;min-height:14px">${u.foto ? 'Ketuk foto untuk mengganti' : 'Ketuk untuk menambah foto profil'}</span>
       <div><h1 style="margin:0;font-size:20px;font-weight:800">${esc(u.nama)}</h1><div style="font-size:13px;color:#F6E3B0;margin-top:2px">@${esc(u.username)} · ${u.role === 'admin' ? 'Admin' : 'Marketing'}</div></div></header>
     <main style="margin-top:-44px">
       <section class="card" style="display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border:0;box-shadow:0 10px 28px rgba(80,20,10,.10)">
@@ -789,6 +852,22 @@ routes.profil = () => {
       ${u.role === 'admin' ? `<form class="card" id="pw"><h2>UBAH PASSWORD</h2><label class="f">Password lama<input type="password" name="o" autocomplete="current-password"></label><label class="f">Password baru<input type="password" name="n" autocomplete="new-password" minlength="6"></label><button class="btn sm out" type="submit">Simpan password</button></form>` : '<p class="small muted" style="margin:0;padding:0 4px">Password hanya bisa diubah oleh admin.</p>'}
       <button class="btn danger" id="lo">${svg('out', 18)} Keluar</button></main>${nav('profil')}`);
   $('#lo').onclick = async () => { addLog('Login', 'Keluar dari aplikasi', ''); await auth.signOut(); go('login'); };
+  $('.pfoto').onclick = e => {
+    if (e.target.id === 'pfile') return;
+    e.preventDefault();
+    if (!u.foto) return $('#pfile').click();
+    const el = document.createElement('div'); el.className = 'sheet';
+    el.innerHTML = `<div role="dialog" aria-modal="true"><b style="font-size:16px">Foto profil</b><button class="btn" id="pfg">Ganti dari galeri</button><button class="btn out" id="pfd" style="color:var(--bad);border-color:var(--bad)">Hapus foto</button><button class="btn ghost sm" id="pfc">Batal</button></div>`;
+    document.body.appendChild(el);
+    $('#pfc').onclick = () => el.remove(); el.onclick = ev => { if (ev.target === el) el.remove(); };
+    $('#pfg').onclick = () => { el.remove(); $('#pfile').click(); };
+    $('#pfd').onclick = () => { el.remove(); setFoto(null); };
+  };
+  $('#pfile').onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    $('#pfmsg').textContent = 'Memproses foto…';
+    try { const d = await cropPhoto(f); if (d) setFoto(d); else $('#pfmsg').textContent = u.foto ? 'Ketuk foto untuk mengganti' : 'Ketuk untuk menambah foto profil'; } catch (x) { $('#pfmsg').textContent = x.message || 'Foto tidak bisa dipakai.'; }
+  };
   if ($('#pw')) $('#pw').onsubmit = async e => { e.preventDefault(); const f = e.target; if (f.n.value.length < 6) return alertBox('Password baru minimal 6 karakter.'); try { const cu = auth.currentUser; await cu.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(cu.email, f.o.value)); await cu.updatePassword(f.n.value); addLog('Pengguna', 'Password diubah', u.nama); f.reset(); alertBox('Password tersimpan.'); } catch (x) { alertBox(/wrong-password|invalid-credential/.test(x.code || '') ? 'Password lama salah.' : 'Gagal: ' + (x.message || x.code)); } };
 };
 
@@ -983,7 +1062,7 @@ routes['a-tpl'] = () => {
 };
 routes['a-log'] = () => {
   let tab = 'all';
-  const col = { Simulasi: ['#FBE4E2', 'var(--hd)', 'share'], Parameter: ['#F8EDCF', 'var(--goldt)', 'sliders'], Pengguna: ['#E3F2E7', 'var(--ok)', 'users'], Template: ['#F3EEE5', '#3B3833', 'doc'], Login: ['#F3EEE5', 'var(--ink)', 'out'] };
+  const col = { Simulasi: ['#FBE4E2', 'var(--hd)', 'share'], Parameter: ['#F8EDCF', 'var(--goldt)', 'sliders'], Pengguna: ['#E3F2E7', 'var(--ok)', 'users'], Template: ['#F3EEE5', '#3B3833', 'doc'], Login: ['#F3EEE5', 'var(--ink)', 'out'], Nasabah: ['#FBE4E2', 'var(--hd)', 'route'] };
   const draw = () => { const list = LOG.filter(l => tab === 'all' || l.kind === tab); let last = '';
     document.querySelectorAll('#lc .chip').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
     $('#ll').innerHTML = list.length ? list.map(l => { const d = new Date(l.t), ds = dShort(d), h = ds !== last ? `<div class="small b muted" style="padding:8px 2px 4px">${ds}</div>` : ''; last = ds; const c = col[l.kind] || col.Login;
@@ -992,6 +1071,214 @@ routes['a-log'] = () => {
   document.querySelectorAll('#lc .chip').forEach(b => b.onclick = () => { tab = b.dataset.k; draw(); });
   draw();
 };
+
+/* Layar potong foto profil: geser & zoom (cubit dua jari atau slider) di dalam bingkai lingkaran. Hasil 256×256 px JPEG. */
+function cropPhoto(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('File bukan gambar yang valid.')); };
+    img.onload = () => {
+      const W0 = img.naturalWidth, H0 = img.naturalHeight;
+      const el = document.createElement('div'); el.className = 'cropper'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Atur foto profil');
+      el.innerHTML = `<div class="cr-top"><button class="cr-tx" id="crc">Batal</button><b>Atur foto profil</b><button class="cr-tx b" id="cro">Pakai</button></div>
+        <div class="cr-stage" id="crs"><img id="cri" alt="Foto yang dipilih" draggable="false"><div class="cr-ring" aria-hidden="true"></div></div>
+        <p class="cr-hint">Geser foto untuk memilih bagian yang ditampilkan. Cubit dengan dua jari atau pakai slider untuk memperbesar.</p>
+        <div class="cr-zoom">${svg('minus', 18)}<input type="range" id="crz" min="1" max="4" step="0.01" value="1" aria-label="Perbesar foto">${svg('plus', 18)}</div>
+        <button class="btn" id="cro2" style="max-width:420px;width:calc(100% - 32px);align-self:center">Pakai foto ini</button>`;
+      document.body.appendChild(el);
+      const stage = el.querySelector('#crs'), im = el.querySelector('#cri'), zr = el.querySelector('#crz'); im.src = url;
+      let S = 0, base = 1, z = 1, x = 0, y = 0;
+      const clamp = () => { const sc = base * z, w = W0 * sc, h = H0 * sc; x = Math.min(0, Math.max(S - w, x)); y = Math.min(0, Math.max(S - h, y)); };
+      const draw = () => { clamp(); const sc = base * z; im.style.width = W0 * sc + 'px'; im.style.height = H0 * sc + 'px'; im.style.transform = `translate(${x}px,${y}px)`; zr.value = z; };
+      const layout = () => { const old = S; S = stage.clientWidth; base = S / Math.min(W0, H0); if (!old) { x = (S - W0 * base) / 2; y = (S - H0 * base) / 2; } draw(); };
+      const zoomAt = (nz, cx, cy) => { nz = Math.min(4, Math.max(1, nz)); const k = nz / z; x = cx - (cx - x) * k; y = cy - (cy - y) * k; z = nz; draw(); };
+      requestAnimationFrame(layout); window.addEventListener('resize', layout);
+      const pts = new Map(); let last = null, pinch = null;
+      stage.addEventListener('pointerdown', e => { stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = { x: e.clientX, y: e.clientY }; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), z }; } });
+      stage.addEventListener('pointermove', e => {
+        if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); e.preventDefault();
+        if (pts.size === 2 && pinch) { const [a, b] = [...pts.values()], r = stage.getBoundingClientRect(); zoomAt(pinch.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d, (a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top); return; }
+        if (last) { x += e.clientX - last.x; y += e.clientY - last.y; last = { x: e.clientX, y: e.clientY }; draw(); }
+      });
+      const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; const rest = [...pts.values()][0]; last = rest ? { x: rest.x, y: rest.y } : null; };
+      stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+      stage.addEventListener('wheel', e => { e.preventDefault(); const r = stage.getBoundingClientRect(); zoomAt(z * (e.deltaY < 0 ? 1.1 : 0.9), e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      zr.oninput = () => zoomAt(Number(zr.value), S / 2, S / 2);
+      const done = v => { window.removeEventListener('resize', layout); el.remove(); URL.revokeObjectURL(url); res(v); };
+      el.querySelector('#crc').onclick = () => done(null);
+      const use = () => {
+        const sc = base * z, N = 256, c = document.createElement('canvas'); c.width = c.height = N;
+        const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, N, N); g.imageSmoothingQuality = 'high';
+        g.drawImage(img, -x / sc, -y / sc, S / sc, S / sc, 0, 0, N, N);
+        for (const q of [0.85, 0.75, 0.6]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 120000) return done(d); }
+        done(c.toDataURL('image/jpeg', 0.5));
+      };
+      el.querySelector('#cro').onclick = use; el.querySelector('#cro2').onclick = use;
+      CROP_CLOSE = () => done(null);
+    };
+    img.src = url;
+  });
+}
+let CROP_CLOSE = null;
+async function setFoto(data, uid) {
+  const target = uid || ME.uid, msg = $('#pfmsg');
+  if (msg) msg.textContent = data ? 'Menyimpan foto…' : 'Menghapus foto…';
+  try {
+    await Promise.race([db.collection('users').doc(target).update(data ? { foto: data, fotoT: Date.now() } : { foto: firebase.firestore.FieldValue.delete(), fotoT: Date.now() }), new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 20000))]);
+    if (target === ME.uid) { if (data) ME.foto = data; else delete ME.foto; }
+    const x = USERS.find(y => y.uid === target); if (x) { if (data) x.foto = data; else delete x.foto; }
+    addLog('Pengguna', data ? 'Foto profil diganti' : 'Foto profil dihapus', uid ? (userName(uid) || '-') : ME.nama);
+    alertBox(data ? 'Foto profil tersimpan.' : 'Foto profil dihapus.'); render(true);
+  } catch (x) { if (msg) msg.textContent = ''; alertBox('Foto belum tersimpan. ' + errText(x)); }
+}
+
+/* ---------- perjalanan nasabah (diatur admin; marketing hanya melihat) ---------- */
+const TAHAP = ['Simulasi', 'Berkas', 'Pengajuan', 'Analisa', 'Persetujuan', 'Akad', 'Pencairan'];
+const NAS_MACET = 7; // hari tanpa pergerakan sebelum ditandai macet
+let NAS = [], NAS_Q = '', NAS_F = 'all', NAS_M = 'all', NAS_ERR = '';
+const fsWrite = p => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej({ code: 'timeout' }), 20000))]);
+const nasAktif = n => !n.status || n.status === 'aktif';
+const nasDays = n => Math.max(0, Math.floor((Date.now() - (n.tu || n.t || Date.now())) / 864e5));
+const nasStuck = n => nasAktif(n) && n.tahap < 6 && nasDays(n) >= NAS_MACET;
+const nasProg = n => PROG[n.prog] ? n.prog : 'reg';
+const mktList = () => USERS.filter(u => u.aktif && !u.movedTo).sort((a, b) => (a.nama || '').localeCompare(b.nama || ''));
+const nasLabel = n => n.status === 'ditolak' ? 'Ditolak' : n.status === 'batal' ? 'Dibatalkan' : n.tahap >= 6 ? 'Selesai · Pencairan' : TAHAP[n.tahap];
+function nasBar(n) {
+  const dead = !nasAktif(n), full = n.tahap >= 6;
+  return `<span style="display:flex;gap:3px;margin-top:10px">${TAHAP.map((_, i) => `<i style="flex:1;height:6px;border-radius:3px;background:${dead ? '#D9D3C8' : (i < n.tahap || full) ? 'var(--hd)' : i === n.tahap ? 'var(--gold)' : 'var(--line)'}"></i>`).join('')}</span>`;
+}
+function nasCard(n) {
+  const stuck = nasStuck(n), d = nasDays(n);
+  const right = !nasAktif(n) || n.tahap >= 6 ? dShort(new Date(n.tu || n.t)) : stuck ? `${d} hari tanpa update` : d === 0 ? 'Hari ini' : `${d} hari di tahap ini`;
+  return `<a class="item" href="#nas/${n.id}" style="flex-direction:column;align-items:stretch;gap:0;padding:14px 16px">
+    <span style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">${esc(n.nama)}</b>${progTag(nasProg(n))}</span>
+    <span class="small muted" style="margin-top:4px">Plafon ${rp(num(n.plafon))} · ${num(n.tenor)} bln</span>${nasBar(n)}
+    <span style="display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px"><b style="color:var(--goldt)">${esc(nasLabel(n))}</b><span style="${stuck ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)'}">${right}</span></span>
+    <span class="xs" style="margin-top:4px;color:var(--muted)">${n.mkt ? 'Marketing: ' + esc(n.mktNama || userName(n.mkt) || '-') : '<b style="color:var(--bad)">Belum ada marketing</b>'}</span></a>`;
+}
+routes.nas = arg => { if (arg) return nasDetail(arg); nasList(); };
+function nasList() {
+  const admin = ME.role === 'admin';
+  const base = NAS.slice().sort((a, b) => (b.tu || b.t) - (a.tu || a.t));
+  const inF = (n, k) => k === 'all' ? true : k === 'x' ? !nasAktif(n) : nasAktif(n) && String(n.tahap) === k;
+  const chips = [['all', 'Semua'], ...TAHAP.map((t, i) => [String(i), t]), ['x', 'Ditolak/Batal']];
+  const mktOpts = admin ? `<label class="f"><select id="nm"><option value="all">Semua marketing</option><option value="-">Belum ada marketing</option>${mktList().map(u => `<option value="${u.uid}">${esc(u.nama)}</option>`).join('')}</select></label>` : '';
+  app(hdr('Perjalanan Nasabah', admin ? `${base.length} nasabah · semua marketing` : `${base.length} nasabah Anda`, '', admin ? `<button class="ibtn soft" id="nn" aria-label="Nasabah baru">${svg('plus', 22, 2.2)}</button>` : '') + `<main>
+    ${admin ? '' : '<div class="note">Tahap nasabah diatur oleh admin. Di sini Anda hanya melihat perkembangan nasabah Anda.</div>'}
+    <label class="f"><input id="nq" placeholder="Cari nama nasabah" value="${esc(NAS_Q)}"></label>${mktOpts}
+    <div class="chips" id="nc" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px"></div>
+    <div id="nl" style="display:flex;flex-direction:column;gap:10px"></div></main>${nav('nas')}`);
+  const draw = () => {
+    const q = NAS_Q.trim().toLowerCase();
+    const list = base.filter(n => inF(n, NAS_F) && (NAS_M === 'all' || (NAS_M === '-' ? !n.mkt : n.mkt === NAS_M)) && (!q || (n.nama || '').toLowerCase().includes(q) || (n.mktNama || '').toLowerCase().includes(q)));
+    const cnt = k => base.filter(n => inF(n, k) && (NAS_M === 'all' || (NAS_M === '-' ? !n.mkt : n.mkt === NAS_M))).length;
+    $('#nc').innerHTML = chips.map(([k, l]) => `<button class="chip${NAS_F === k ? ' on' : ''}" data-k="${k}" style="flex:none">${l} ${cnt(k)}</button>`).join('');
+    document.querySelectorAll('#nc .chip').forEach(b => b.onclick = () => { NAS_F = b.dataset.k; draw(); });
+    $('#nl').innerHTML = NAS_ERR ? `<div class="warn">${esc(NAS_ERR)}</div>` : !READY.nas ? '<div class="empty">Memuat…</div>'
+      : list.length ? list.map(nasCard).join('') : `<div class="empty">${base.length ? 'Tidak ada nasabah yang cocok.' : admin ? 'Belum ada nasabah. Tekan + untuk menambah.' : 'Belum ada nasabah yang dipasangkan ke Anda.'}</div>`;
+    document.querySelectorAll('#nl .item').forEach((el, i) => el.style.setProperty('--i', Math.min(i, 10)));
+  };
+  $('#nq').oninput = e => { NAS_Q = e.target.value; draw(); };
+  if ($('#nm')) { $('#nm').value = NAS_M; $('#nm').onchange = e => { NAS_M = e.target.value; draw(); }; }
+  if ($('#nn')) $('#nn').onclick = () => nasSheet(null);
+  draw();
+}
+function nasSheet(n) {
+  const edit = !!n, v = n || { nama: '', plafon: '', tenor: '', prog: 'reg', mkt: '', cat: '' };
+  const el = document.createElement('div'); el.className = 'sheet';
+  const sims = SIMS.slice(0, 60);
+  el.innerHTML = `<div role="dialog" aria-modal="true" aria-label="${edit ? 'Ubah data nasabah' : 'Nasabah baru'}"><div class="row" style="align-items:center"><h2 style="margin:0;font-size:18px;color:var(--ink);letter-spacing:0">${edit ? 'Ubah data nasabah' : 'Nasabah baru'}</h2><button class="ibtn" id="nx" aria-label="Tutup" style="color:var(--ink);margin-right:-10px">${svg('x', 22)}</button></div>
+    <form id="nf" style="display:flex;flex-direction:column;gap:12px">
+    ${edit || !sims.length ? '' : `<label class="f">Ambil dari simulasi (opsional)<select id="nsim"><option value="">— isi manual —</option>${sims.map((s, i) => `<option value="${i}">${esc(s.inp.nama || '(tanpa nama)')} · ${jt(num(s.inp.plafon))} · ${esc(userName(s.by) || '-')}</option>`).join('')}</select></label>`}
+    <label class="f">Nama nasabah<input name="nama" required value="${esc(v.nama)}"></label>
+    <div class="g2"><label class="f">Plafon<input name="plafon" inputmode="numeric" required placeholder="Rp 0" value="${num(v.plafon) ? 'Rp ' + nf(num(v.plafon)) : ''}"></label><label class="f">Tenor (bln)<input name="tenor" inputmode="numeric" required value="${num(v.tenor) || ''}"></label></div>
+    <div class="f"><span>Program</span><div class="seg" id="npg">${Object.keys(PROG).map(k => `<button type="button" data-p="${k}" class="${nasProg(v) === k ? 'on' : ''}">${PROG[k]}</button>`).join('')}</div></div>
+    <label class="f">Marketing<select name="mkt"><option value="">Belum ada marketing</option>${mktList().map(u => `<option value="${u.uid}" ${v.mkt === u.uid ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select></label>
+    <label class="f">Catatan<input name="cat" value="${esc(v.cat || '')}"></label>
+    <div id="ne"></div><button class="btn" type="submit" id="nb">Simpan</button></form></div>`;
+  document.body.appendChild(el);
+  const close = () => el.remove(); el.addEventListener('click', ev => { if (ev.target === el) close(); }); $('#nx').onclick = close;
+  let prog = nasProg(v); const f = $('#nf');
+  el.querySelectorAll('#npg button').forEach(b => b.onclick = () => { prog = b.dataset.p; el.querySelectorAll('#npg button').forEach(x => x.classList.toggle('on', x === b)); });
+  f.plafon.oninput = () => { const x = num(f.plafon.value); f.plafon.value = x ? 'Rp ' + nf(x) : ''; };
+  f.tenor.oninput = () => { f.tenor.value = f.tenor.value.replace(/\D/g, ''); };
+  if ($('#nsim')) $('#nsim').onchange = e => {
+    const s = sims[+e.target.value]; if (!s) return;
+    f.nama.value = s.inp.nama || ''; f.plafon.value = num(s.inp.plafon) ? 'Rp ' + nf(num(s.inp.plafon)) : ''; f.tenor.value = num(s.inp.tenor) || '';
+    prog = (s.res && s.res.prog) || prog; el.querySelectorAll('#npg button').forEach(x => x.classList.toggle('on', x.dataset.p === prog));
+    if (USERS.some(u => u.uid === s.by)) f.mkt.value = s.by; // usulan: marketing yang membuat simulasi (admin bisa mengganti)
+  };
+  f.onsubmit = async ev => {
+    ev.preventDefault(); const nama = f.nama.value.trim(), plafon = num(f.plafon.value), tenor = num(f.tenor.value);
+    const fail = m => { $('#ne').innerHTML = `<div class="warn">${svg('x', 16, 2.4)}<span>${esc(m)}</span></div>`; $('#nb').disabled = false; };
+    if (!nama) return fail('Nama nasabah wajib diisi.'); if (!plafon) return fail('Plafon wajib diisi.'); if (!tenor) return fail('Tenor wajib diisi.');
+    $('#nb').disabled = true; const now = Date.now(), mkt = f.mkt.value, mu = USERS.find(u => u.uid === mkt);
+    const who = { by: ME.uid, who: ME.nama };
+    try {
+      if (edit) {
+        const patch = { nama, plafon, tenor, prog, cat: f.cat.value.trim() }, ent = [];
+        if ((n.mkt || '') !== mkt) { patch.mkt = mkt; patch.mktNama = mu ? mu.nama : ''; ent.push(Object.assign({ k: 'mkt', t: now, mkt: mu ? mu.nama : '' }, who)); }
+        if (ent.length) patch.riwayat = firebase.firestore.FieldValue.arrayUnion(...ent);
+        await fsWrite(db.collection('nasabah').doc(n.id).update(patch)); addLog('Nasabah', 'Data nasabah diubah', nama);
+      } else {
+        const riwayat = [Object.assign({ k: 'buat', tahap: 0, t: now }, who)];
+        if (mkt) riwayat.push(Object.assign({ k: 'mkt', t: now + 1, mkt: mu ? mu.nama : '' }, who));
+        await fsWrite(db.collection('nasabah').add({ nama, plafon, tenor, prog, mkt, mktNama: mu ? mu.nama : '', cat: f.cat.value.trim(), tahap: 0, status: 'aktif', t: now, tu: now, by: ME.uid, riwayat })); addLog('Nasabah', 'Nasabah baru', nama);
+      }
+      close(); alertBox('Tersimpan.');
+    } catch (x) { fail('Gagal menyimpan. ' + errText(x)); }
+  };
+  setTimeout(() => f.nama.focus(), 60);
+}
+function nasDetail(id) {
+  const n = NAS.find(x => x.id === id), admin = ME.role === 'admin';
+  if (!n) return app(hdr('Nasabah', '', 'nas') + `<main><div class="empty">${READY.nas ? 'Nasabah tidak ditemukan.' : 'Memuat…'}</div></main>`);
+  const rw = (n.riwayat || []).slice().sort((a, b) => a.t - b.t), alive = nasAktif(n), done = n.tahap >= 6;
+  const when = i => { const e = rw.filter(r => (r.k === 'tahap' || r.k === 'buat') && r.tahap === i).pop(); return e ? dShort(new Date(e.t)) : ''; };
+  const tl = TAHAP.map((t, i) => {
+    const st = i < n.tahap || done ? 2 : i === n.tahap ? 1 : 0, bad = st === 1 && !alive;
+    const col = bad ? 'var(--bad)' : st === 2 ? 'var(--ok)' : st === 1 ? 'var(--hd)' : '#D9D3C8';
+    return `<div style="position:relative;display:flex;gap:12px;padding-bottom:${i === 6 ? 0 : 16}px">${i === 6 ? '' : `<span style="position:absolute;left:10px;top:24px;bottom:-12px;width:2px;background:${st === 2 ? 'var(--ok)' : 'var(--line)'}"></span>`}
+      <span style="width:22px;height:22px;border-radius:50%;background:${col};color:${st || bad ? '#fff' : '#5E5A55'};font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none;${st ? '' : 'background:var(--line)'}">${st === 2 ? svg('check', 13, 3) : i + 1}</span>
+      <span><b style="font-size:15px;color:${st || bad ? 'var(--ink)' : '#5E5A55'}">${t}</b>${st === 1 && alive && !done ? ' <span class="tag t-bad" style="margin-left:6px">SEKARANG</span>' : ''}${bad ? ` <span class="tag t-bad" style="margin-left:6px">${n.status === 'ditolak' ? 'DITOLAK' : 'BATAL'}</span>` : ''}<div class="small muted">${when(i)}</div></span></div>`;
+  }).join('');
+  const hist = rw.slice().reverse().map(r => {
+    const tx = r.k === 'buat' ? 'Nasabah dibuat' : r.k === 'tahap' ? 'Tahap: ' + TAHAP[r.tahap] : r.k === 'status' ? 'Status: ' + ({ ditolak: 'Ditolak', batal: 'Dibatalkan', aktif: 'Diaktifkan lagi' }[r.status] || r.status) : 'Marketing: ' + (r.mkt || 'dilepas');
+    return `<div class="row small" style="align-items:flex-start"><span><b>${esc(tx)}</b><div class="xs muted">oleh ${esc(r.who || '-')}</div></span><span class="muted" style="white-space:nowrap">${dShort(new Date(r.t))}</span></div>`;
+  }).join('<div class="hr"></div>');
+  const nx = Math.min(6, n.tahap + 1);
+  app(hdr(n.nama, `${PROG[nasProg(n)]} · ${rp(num(n.plafon))} · ${num(n.tenor)} bln`, 'nas') + `<main>
+    ${!alive ? `<div class="status bad">${svg('x', 18, 2.4)} ${n.status === 'ditolak' ? 'Pengajuan ditolak' : 'Pengajuan dibatalkan'}</div>` : done ? `<div class="status ok">${svg('check', 18, 2.4)} Selesai, dana sudah cair</div>` : nasStuck(n) ? `<div class="warn">${svg('warn', 18)}<span>${nasDays(n)} hari tanpa pergerakan di tahap ${TAHAP[n.tahap]}.</span></div>` : ''}
+    <section class="card"><div class="row" style="align-items:center"><span class="k">Marketing</span><b>${n.mkt ? esc(n.mktNama || userName(n.mkt) || '-') : '<span style="color:var(--bad)">Belum ada marketing</span>'}</b></div>
+      ${admin ? `<button class="btn gold sm" id="nmk">${svg('users', 18)} ${n.mkt ? 'Ganti marketing' : 'Pilih marketing'}</button>` : ''}</section>
+    <section class="card" style="gap:0"><h2 style="margin-bottom:14px">PERJALANAN</h2>${tl}</section>
+    ${n.cat ? `<section class="card" style="gap:4px"><h2>CATATAN</h2><div style="font-size:14px">${esc(n.cat)}</div></section>` : ''}
+    <section class="card"><h2>RIWAYAT PERUBAHAN</h2>${hist}</section>
+    ${admin ? `<section class="card"><h2>KELOLA</h2><div class="g2"><button class="btn out sm" id="ned">${svg('doc', 18)} Ubah data</button>${alive ? `<button class="btn danger sm" id="ntl">Tolak</button>` : `<button class="btn out sm" id="nak">Aktifkan lagi</button>`}</div>
+      <div class="g2">${alive ? '<button class="btn ghost sm" id="nbt">Batalkan</button>' : '<span></span>'}<button class="btn danger sm" id="ndl">Hapus</button></div></section>` : '<div class="note">Tahap diatur oleh admin.</div>'}
+  </main>${admin && alive && !done ? `<div class="foot"><div style="display:flex;gap:10px"><button class="btn out" id="nmu" style="flex:1" ${n.tahap === 0 ? 'disabled' : ''}>Mundur</button><button class="btn" id="nlj" style="flex:2">Lanjut ke ${TAHAP[nx]}</button></div></div>` : ''}`);
+  if (!admin) return;
+  const act = async (patch, entry, msg) => {
+    try {
+      await fsWrite(db.collection('nasabah').doc(id).update(Object.assign({ tu: Date.now() }, patch, { riwayat: firebase.firestore.FieldValue.arrayUnion(Object.assign({ t: Date.now(), by: ME.uid, who: ME.nama }, entry)) })));
+      addLog('Nasabah', msg, n.nama); alertBox(msg);
+    } catch (x) { alertBox('Gagal menyimpan. ' + errText(x)); }
+  };
+  const to = t => act({ tahap: t }, { k: 'tahap', tahap: t }, 'Tahap ' + TAHAP[t]);
+  if ($('#nlj')) $('#nlj').onclick = () => to(n.tahap + 1);
+  if ($('#nmu')) $('#nmu').onclick = () => n.tahap > 0 && to(n.tahap - 1);
+  if ($('#ned')) $('#ned').onclick = () => nasSheet(n);
+  if ($('#ntl')) $('#ntl').onclick = () => askBox('Tandai pengajuan ' + n.nama + ' ditolak?', 'Tolak', () => act({ status: 'ditolak' }, { k: 'status', status: 'ditolak' }, 'Ditandai ditolak'));
+  if ($('#nbt')) $('#nbt').onclick = () => askBox('Batalkan pengajuan ' + n.nama + '?', 'Batalkan', () => act({ status: 'batal' }, { k: 'status', status: 'batal' }, 'Ditandai batal'));
+  if ($('#nak')) $('#nak').onclick = () => act({ status: 'aktif' }, { k: 'status', status: 'aktif' }, 'Diaktifkan lagi');
+  if ($('#ndl')) $('#ndl').onclick = () => askBox('Hapus nasabah ' + n.nama + ' beserta riwayatnya? Tidak bisa dibatalkan.', 'Hapus', async () => { try { await fsWrite(db.collection('nasabah').doc(id).delete()); addLog('Nasabah', 'Nasabah dihapus', n.nama); alertBox('Nasabah dihapus.'); go('nas'); } catch (x) { alertBox('Gagal menghapus. ' + errText(x)); } });
+  if ($('#nmk')) $('#nmk').onclick = () => {
+    const el = document.createElement('div'); el.className = 'sheet';
+    el.innerHTML = `<div role="dialog" aria-modal="true"><b style="font-size:16px">Pilih marketing</b><label class="f"><select id="nms"><option value="">Belum ada marketing</option>${mktList().map(u => `<option value="${u.uid}" ${n.mkt === u.uid ? 'selected' : ''}>${esc(u.nama)}</option>`).join('')}</select></label><button class="btn" id="nmo">Simpan</button><button class="btn ghost sm" id="nmc">Batal</button></div>`;
+    document.body.appendChild(el); el.onclick = ev => { if (ev.target === el) el.remove(); }; $('#nmc').onclick = () => el.remove();
+    $('#nmo').onclick = () => { const m = $('#nms').value, u = USERS.find(x => x.uid === m); el.remove(); if ((n.mkt || '') === m) return; act({ mkt: m, mktNama: u ? u.nama : '' }, { k: 'mkt', mkt: u ? u.nama : '' }, m ? 'Marketing: ' + u.nama : 'Marketing dilepas'); };
+  };
+}
 
 function boot(tries) {
   if (window.firebase && firebase.auth && firebase.firestore) { initFirebase(); return render(); }

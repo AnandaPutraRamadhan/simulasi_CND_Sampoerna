@@ -39,7 +39,7 @@ service cloud.firestore {
         || (isAdmin() && request.resource.data.role in ['staff', 'admin']);
       allow update: if isAdmin()
         || (uid == request.auth.uid && isActive()
-            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama']));
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nama', 'foto', 'fotoT']));
       allow delete: if false;
     }
 
@@ -58,6 +58,12 @@ service cloud.firestore {
         || (isActive() && resource.data.by == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dismissed']));
       allow delete: if isAdmin();
+    }
+
+    // Perjalanan nasabah: admin mengatur semuanya; marketing hanya membaca nasabah yang dipasangkan ke akunnya.
+    match /nasabah/{id} {
+      allow read: if isActive() && (isAdmin() || resource.data.mkt == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     match /logs/{id} {
